@@ -127,7 +127,7 @@ export function GoalForm(props: Props) {
       </label>
 
       <div className="form__actions">
-        <button className="button button--ghost" type="button" onClick={props.onDone}>
+        <button className="button" type="button" onClick={props.onDone}>
           Cancel
         </button>
         <button className="button button--primary" type="submit" disabled={mutation.isPending}>

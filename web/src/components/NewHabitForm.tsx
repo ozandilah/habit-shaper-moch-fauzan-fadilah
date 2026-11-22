@@ -81,7 +81,7 @@ export function NewHabitForm({ initialType, onDone }: { initialType: HabitType; 
       </label>
 
       <div className="form__actions">
-        <button className="button button--ghost" type="button" onClick={onDone}>
+        <button className="button" type="button" onClick={onDone}>
           Cancel
         </button>
         <button className="button button--primary" type="submit" disabled={createHabit.isPending}>

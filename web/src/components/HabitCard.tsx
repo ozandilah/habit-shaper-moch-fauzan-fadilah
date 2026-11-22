@@ -7,10 +7,20 @@ import { HabitIcon } from './HabitIcon.tsx';
 import { Icon } from './Icon.tsx';
 import { WeekDots } from './WeekDots.tsx';
 
+/**
+ * Same layout for both habit types: icon, name + streak, today's action on the top row;
+ * the 7-day strip and today's status on the bottom row.
+ */
 export function HabitCard({ habit }: { habit: HabitSummary }) {
   const setEntry = useSetEntry();
   const toggleToday = (marked: boolean) => setEntry.mutate({ habitId: habit.id, date: localToday(), marked });
   const busy = setEntry.isPending;
+
+  const markedToday = habit.type === 'build' ? habit.stats.doneToday : habit.stats.relapsedToday;
+  const status =
+    habit.type === 'build'
+      ? { text: markedToday ? 'Done today' : 'Not done yet', tone: markedToday ? 'good' : 'idle' }
+      : { text: markedToday ? 'Slipped today' : 'Clean today', tone: markedToday ? 'bad' : 'good' };
 
   return (
     <article className={`habit-card habit-card--${habit.type}`}>
@@ -20,61 +30,53 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
           <Link to={`/habits/${habit.id}`} className="habit-card__name stretched-link">
             {habit.name}
           </Link>
-          {habit.type === 'build' ? (
-            <p className="habit-card__stat">
+          <p className="habit-card__stat">
+            {habit.type === 'build' ? (
               <span className={habit.stats.currentStreak > 0 ? 'streak streak--active' : 'streak'}>
                 <Icon name="flame" size={14} />
                 {plural(habit.stats.currentStreak, 'day')}
               </span>
-              <span className="habit-card__best">Best {habit.stats.longestStreak}</span>
-            </p>
-          ) : (
-            <p className="habit-card__stat">
-              {habit.stats.relapsedToday ? (
-                <span className="streak streak--relapsed">Relapsed today</span>
-              ) : (
-                <span className="streak streak--clean">
-                  <Icon name="shield" size={14} />
-                  Day {habit.stats.cleanStreak} clean
-                </span>
-              )}
-              <span className="habit-card__best">Best {habit.stats.longestCleanStreak}</span>
-            </p>
-          )}
+            ) : (
+              <span className={habit.stats.relapsedToday ? 'streak' : 'streak streak--clean'}>
+                <Icon name="shield" size={14} />
+                Day {habit.stats.cleanStreak}
+              </span>
+            )}
+            <span className="habit-card__best">
+              Best {habit.type === 'build' ? habit.stats.longestStreak : habit.stats.longestCleanStreak}
+            </span>
+          </p>
         </div>
 
         {habit.type === 'build' ? (
           <button
             type="button"
-            className={habit.stats.doneToday ? 'check-button is-done' : 'check-button'}
-            onClick={() => toggleToday(!habit.stats.doneToday)}
+            className={markedToday ? 'check-button is-done' : 'check-button'}
+            onClick={() => toggleToday(!markedToday)}
             disabled={busy}
-            aria-pressed={habit.stats.doneToday}
-            aria-label={habit.stats.doneToday ? `Undo: ${habit.name} done today` : `Mark ${habit.name} done today`}
-            title={habit.stats.doneToday ? 'Done today — tap to undo' : 'Mark done today'}
+            aria-pressed={markedToday}
+            aria-label={markedToday ? `Undo: ${habit.name} done today` : `Mark ${habit.name} done today`}
+            title={markedToday ? 'Done today — tap to undo' : 'Mark done today'}
           >
-            <Icon name="check" size={22} strokeWidth={2.6} />
+            <Icon name="check" size={20} strokeWidth={2.6} />
           </button>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            className="button button--small habit-card__action"
+            onClick={() => toggleToday(!markedToday)}
+            disabled={busy}
+            aria-pressed={markedToday}
+          >
+            <Icon name={markedToday ? 'undo' : 'close'} size={14} />
+            {markedToday ? 'Undo' : 'Log slip'}
+          </button>
+        )}
       </div>
 
       <div className="habit-card__bottom">
         <WeekDots days={habit.last7} type={habit.type} />
-        {habit.type === 'break' ? (
-          habit.stats.relapsedToday ? (
-            <button type="button" className="button button--small button--soft" onClick={() => toggleToday(false)} disabled={busy}>
-              <Icon name="undo" size={14} /> Undo
-            </button>
-          ) : (
-            <button type="button" className="button button--small button--danger-soft" onClick={() => toggleToday(true)} disabled={busy}>
-              I slipped today
-            </button>
-          )
-        ) : (
-          <span className={habit.stats.doneToday ? 'today-status today-status--done' : 'today-status'}>
-            {habit.stats.doneToday ? 'Done today' : 'Not done yet'}
-          </span>
-        )}
+        <span className={`today-status today-status--${status.tone}`}>{status.text}</span>
       </div>
     </article>
   );

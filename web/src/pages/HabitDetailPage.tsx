@@ -73,8 +73,15 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
           <button className="button button--small" type="button" onClick={() => setEditing(true)}>
             <Icon name="edit" size={14} /> Edit
           </button>
-          <button className="button button--small button--danger-soft" type="button" onClick={handleDelete} disabled={deleteHabit.isPending}>
-            <Icon name="trash" size={14} /> Delete
+          <button
+            className="icon-button icon-button--danger"
+            type="button"
+            onClick={handleDelete}
+            disabled={deleteHabit.isPending}
+            aria-label={`Delete ${habit.name}`}
+            title="Delete habit"
+          >
+            <Icon name="trash" size={17} />
           </button>
         </div>
       </header>
@@ -90,7 +97,7 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
             <h2>Goals</h2>
             <p className="section__subtitle">Give this habit a finish line.</p>
           </div>
-          <button className="button button--soft button--small" type="button" onClick={() => setAddingGoal(true)}>
+          <button className="button button--tertiary button--small" type="button" onClick={() => setAddingGoal(true)}>
             <Icon name="plus" size={14} strokeWidth={2.5} /> Add goal
           </button>
         </div>
@@ -262,7 +269,7 @@ function EditHabitForm({ habit, onDone }: { habit: HabitDetail; onDone: () => vo
       </label>
       <p className="field__hint">The habit type and start date can't be changed after it is created.</p>
       <div className="form__actions">
-        <button className="button button--ghost" type="button" onClick={onDone}>
+        <button className="button" type="button" onClick={onDone}>
           Cancel
         </button>
         <button className="button button--primary" type="submit" disabled={updateHabit.isPending}>

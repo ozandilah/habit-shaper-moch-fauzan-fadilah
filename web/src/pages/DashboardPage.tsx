@@ -71,7 +71,7 @@ export function DashboardPage() {
                         <h2>{section.title}</h2>
                         <p className="section__subtitle">{section.subtitle}</p>
                       </div>
-                      <button className="button button--soft button--small" type="button" onClick={() => setCreating(section.type)}>
+                      <button className="button button--tertiary button--small" type="button" onClick={() => setCreating(section.type)}>
                         <Icon name="plus" size={14} strokeWidth={2.5} /> Add
                       </button>
                     </div>

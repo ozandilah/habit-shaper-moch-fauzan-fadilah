@@ -169,3 +169,13 @@ relapses and delete.
 covering 13 interactions (welcome state, modal create, done-today, slip/undo, backfill tiles,
 server validation in a modal, goal edit to achieved, rename, delete, logout), plus desktop and
 mobile screenshots of every page.
+
+**Follow-up — button cleanup.** The developer said the buttons looked ugly and untidy (translated).
+On review the agent agreed: five different button heights, mixed radii, a gradient primary, soft
+pills, red outlines, and different layouts for build and break cards. Fixes: one button system with
+fixed 32/40/48px heights (solid primary, white secondary, text-only tertiary, 32px icon buttons);
+build and break cards share one layout (action top-right, 7-day strip and a status dot
+bottom-right, separated by a divider); a solid check ring instead of a dashed one; delete in the
+detail header became a trash icon that only turns red on hover; section actions centred on their
+headings; modal actions moved into a footer bar. The 13-step UI interaction run was repeated
+after the change.
