@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# Editor & OS
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local tooling
+.gas.json
