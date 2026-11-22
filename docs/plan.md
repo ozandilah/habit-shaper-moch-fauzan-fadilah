@@ -37,7 +37,7 @@ Target: everything done in one day.
 
 - [x] **T10** API client (fetch wrapper, error type, `today()` helper), TanStack Query setup, auth context, Login/Register pages, route guard, logout.
   `feat(web): add login, register and auth guard`
-- [ ] **T11** Dashboard: Build/Break sections, toggles, create-habit form.
+- [x] **T11** Dashboard: Build/Break sections, toggles, create-habit form.
   `feat(web): add habits dashboard`
 - [ ] **T12** Habit detail: edit/delete, last-7-days toggles, streak stats, weekly rates (build), goals list.
   `feat(web): add habit detail page`

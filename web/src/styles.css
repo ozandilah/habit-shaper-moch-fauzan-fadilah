@@ -223,3 +223,143 @@ a {
   text-align: center;
   font-size: 0.925rem;
 }
+
+.text-danger {
+  color: var(--color-danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.button--done {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Layout */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.section {
+  margin-top: 1.75rem;
+}
+
+.section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.section__header h2 {
+  margin: 0;
+}
+
+.stack {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.empty {
+  margin: 0;
+  padding: 1.25rem;
+  text-align: center;
+  color: var(--color-muted);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+/* Habit card */
+.habit-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.habit-card__main {
+  min-width: 0;
+}
+
+.habit-card__name {
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.habit-card__name:hover {
+  text-decoration: underline;
+}
+
+.habit-card__stat {
+  margin: 0.15rem 0 0;
+  font-size: 0.925rem;
+}
+
+/* Segmented control (build / break) */
+.segmented {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 3px;
+  margin: 0;
+  width: fit-content;
+}
+
+.segmented__option {
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.925rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.segmented__option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented__option.is-active {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.segmented__option:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+}
+
+@media (max-width: 560px) {
+  .habit-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topbar__user {
+    display: none;
+  }
+}
