@@ -48,17 +48,16 @@ export function GoalForm(props: Props) {
   const hasFieldError = Boolean(titleError || targetError);
 
   if (!editing && habits.length === 0) {
-    return <p className="empty">Create a habit first, then set a goal for it.</p>;
+    return <p className="field__hint">Create a habit first, then set a goal for it.</p>;
   }
 
   return (
-    <form className="card form" onSubmit={handleSubmit} noValidate>
-      <h2>{editing ? 'Edit goal' : 'New goal'}</h2>
+    <form className="form" onSubmit={handleSubmit} noValidate>
       {mutation.error && !hasFieldError ? <ErrorMessage error={mutation.error} /> : null}
 
       {!editing && habits.length > 1 ? (
         <label className="field">
-          <span>Habit</span>
+          <span className="field__label">Habit</span>
           <select
             value={habitId}
             onChange={(e) => {
@@ -77,7 +76,7 @@ export function GoalForm(props: Props) {
       ) : null}
 
       <label className="field">
-        <span>Title</span>
+        <span className="field__label">Title</span>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -90,7 +89,7 @@ export function GoalForm(props: Props) {
 
       <div className="form-row">
         <label className="field">
-          <span>Target</span>
+          <span className="field__label">Target</span>
           <select
             value={targetType}
             onChange={(e) => {
@@ -107,7 +106,7 @@ export function GoalForm(props: Props) {
           </select>
         </label>
         <label className="field field--narrow">
-          <span>{targetType === 'streak' ? 'Days' : 'Days / week'}</span>
+          <span className="field__label">{targetType === 'streak' ? 'Days' : 'Days / week'}</span>
           <input
             type="number"
             min={1}
@@ -121,18 +120,18 @@ export function GoalForm(props: Props) {
       {targetError ? <small className="field__error">{targetError}</small> : null}
 
       <label className="field">
-        <span>
-          Notes <span className="muted">(optional)</span>
+        <span className="field__label">
+          Notes <span className="field__optional">optional</span>
         </span>
         <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
       </label>
 
-      <div className="actions">
-        <button className="button button--primary" type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Saving…' : editing ? 'Save goal' : 'Create goal'}
-        </button>
+      <div className="form__actions">
         <button className="button button--ghost" type="button" onClick={props.onDone}>
           Cancel
+        </button>
+        <button className="button button--primary" type="submit" disabled={mutation.isPending}>
+          {mutation.isPending ? 'Saving…' : editing ? 'Save goal' : 'Create goal'}
         </button>
       </div>
     </form>

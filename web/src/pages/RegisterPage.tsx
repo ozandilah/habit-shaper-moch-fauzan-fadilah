@@ -8,7 +8,8 @@ export function RegisterPage() {
 
   return (
     <AuthForm
-      title="Create account"
+      title="Create your account"
+      subtitle="Start tracking in under a minute. No email verification needed."
       submitLabel="Create account"
       passwordHint="At least 8 characters"
       onSubmit={async (email, password) => {

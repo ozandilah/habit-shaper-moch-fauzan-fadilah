@@ -10,7 +10,8 @@ export function LoginPage() {
 
   return (
     <AuthForm
-      title="Log in"
+      title="Welcome back"
+      subtitle="Log in to keep your streaks going."
       submitLabel="Log in"
       onSubmit={async (email, password) => {
         await login(email, password);

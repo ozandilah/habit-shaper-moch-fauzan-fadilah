@@ -86,7 +86,7 @@ web/
 | Auth | `jsonwebtoken` + `bcryptjs` + `cookie-parser` | Requirements FR-AUTH-1…7. `bcryptjs` is pure JS, so no native build in the image. |
 | Tests | Vitest + supertest | Fast unit tests; HTTP-level integration tests. |
 | Frontend | Vite + React 19 + TS, React Router 7, TanStack Query 5 | Router for 5 pages; Query handles caching/invalidation after toggles. |
-| Styling | Plain CSS with a few CSS variables | "Lightweight, simple and clean". |
+| Styling | Plain CSS design tokens, Inter font bundled via `@fontsource-variable/inter`, inline SVG icons | Polished but lightweight: no UI framework or icon library, no external font request. |
 
 Types are not shared between `api/` and `web/` (no shared package, by decision); the web app
 keeps its own small `api/types.ts` mirroring the contract below.

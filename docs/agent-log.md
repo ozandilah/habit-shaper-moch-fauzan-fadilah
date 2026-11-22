@@ -138,3 +138,34 @@ the acceptance script, and a headless-Chrome run of the new "Started / Stopped s
 
 **Not done by the agent**: pushing to GitHub and inviting the reviewer — outward-facing steps
 left to the developer.
+
+---
+
+## Session 4 — 2026-11-22 — Visual redesign
+
+**Prompt** (translated): "Please make the layout more attractive, professional, commercial and
+modern, so users enjoy staying on the site."
+
+**Constraint noted by the agent**: the brief asks for a "lightweight, simple and clean" design,
+so the redesign stays framework-free (plain CSS, inline SVG icons, bundled Inter font) and
+avoids heavy effects.
+
+**Changes**
+- Design tokens (colour scales, radii, layered shadows, focus ring) and a full stylesheet rewrite.
+- Split-screen login/register with a brand panel and a product preview card.
+- Dashboard: greeting with date, a summary banner (today's progress ring, best streak,
+  longest clean run, goals achieved), habit cards in a grid with an icon tile, a 7-day dot strip,
+  and a round animated "done today" button; welcome state for new users; loading skeletons.
+- Habit detail: hero header, accent stat tiles, a 7-day tile strip and a weekly bar chart.
+- Goals: cards with a progress ring, "In progress" / "Achieved" sections and a summary banner.
+- Create/edit forms moved into accessible `<dialog>` modals.
+- API: habit summaries now include `last7`, so the dashboard dots need no extra requests.
+
+**Correction during review of screenshots**: break-habit goals and chips were rose, which reads
+as "bad" for positive progress. Colours were remapped: orange = build, teal = break, rose only for
+relapses and delete.
+
+**Verification**: 47 API integration tests, the acceptance script, and a headless-Chrome script
+covering 13 interactions (welcome state, modal create, done-today, slip/undo, backfill tiles,
+server validation in a modal, goal edit to achieved, rename, delete, logout), plus desktop and
+mobile screenshots of every page.

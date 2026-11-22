@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router';
 import { useAuth } from './auth/AuthContext.tsx';
 import { GuestOnly, RequireAuth } from './auth/RequireAuth.tsx';
+import { Icon } from './components/Icon.tsx';
+import { Logo } from './components/Logo.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { GoalsPage } from './pages/GoalsPage.tsx';
 import { HabitDetailPage } from './pages/HabitDetailPage.tsx';
@@ -9,25 +12,31 @@ import { RegisterPage } from './pages/RegisterPage.tsx';
 
 function TopBar() {
   const { user, logout } = useAuth();
+  if (!user) return null;
 
   return (
     <header className="topbar">
       <div className="topbar__inner">
-        <span className="brand">Habit Shaper</span>
-        {user ? (
-          <>
-            <nav className="nav">
-              <NavLink to="/" end>
-                Habits
-              </NavLink>
-              <NavLink to="/goals">Goals</NavLink>
-            </nav>
-            <span className="topbar__user muted">{user.email}</span>
-            <button className="button button--ghost" type="button" onClick={() => void logout()}>
-              Log out
-            </button>
-          </>
-        ) : null}
+        <NavLink to="/" className="topbar__brand" aria-label="Habit Shaper home">
+          <Logo />
+        </NavLink>
+        <nav className="nav" aria-label="Main">
+          <NavLink to="/" end className="nav__link">
+            <Icon name="check" size={16} /> Habits
+          </NavLink>
+          <NavLink to="/goals" className="nav__link">
+            <Icon name="target" size={16} /> Goals
+          </NavLink>
+        </nav>
+        <div className="topbar__user">
+          <span className="avatar" aria-hidden="true">
+            {user.email.charAt(0).toUpperCase()}
+          </span>
+          <span className="topbar__email">{user.email}</span>
+          <button className="icon-button" type="button" onClick={() => void logout()} aria-label="Log out" title="Log out">
+            <Icon name="logout" />
+          </button>
+        </div>
       </div>
     </header>
   );
@@ -37,16 +46,18 @@ export function App() {
   return (
     <>
       <TopBar />
-      <main className="container">
-        <Routes>
-          <Route path="/" element={<RequireAuth><DashboardPage /></RequireAuth>} />
-          <Route path="/habits/:id" element={<RequireAuth><HabitDetailPage /></RequireAuth>} />
-          <Route path="/goals" element={<RequireAuth><GoalsPage /></RequireAuth>} />
-          <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
-          <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
+      <Routes>
+        <Route path="/" element={<RequireAuth><Page><DashboardPage /></Page></RequireAuth>} />
+        <Route path="/habits/:id" element={<RequireAuth><Page><HabitDetailPage /></Page></RequireAuth>} />
+        <Route path="/goals" element={<RequireAuth><Page><GoalsPage /></Page></RequireAuth>} />
+        <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+        <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </>
   );
+}
+
+function Page({ children }: { children: ReactNode }) {
+  return <main className="container">{children}</main>;
 }

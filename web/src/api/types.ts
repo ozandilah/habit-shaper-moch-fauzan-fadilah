@@ -31,8 +31,8 @@ interface HabitBase {
 }
 
 export type HabitSummary =
-  | (HabitBase & { type: 'build'; stats: BuildSummary })
-  | (HabitBase & { type: 'break'; stats: BreakSummary });
+  | (HabitBase & { type: 'build'; stats: BuildSummary; last7: DayEntry[] })
+  | (HabitBase & { type: 'break'; stats: BreakSummary; last7: DayEntry[] });
 
 export interface WeekRate {
   weekStart: IsoDate;
@@ -50,7 +50,6 @@ export interface DayEntry {
 }
 
 export type HabitDetail = HabitSummary & {
-  last7: DayEntry[];
   weekly: WeekRate[] | null;
   goals: Goal[];
 };

@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { HabitDetail } from '../api/types.ts';
+import type { HabitDetail, WeekRate } from '../api/types.ts';
 import { ErrorMessage, fieldError } from '../components/ErrorMessage.tsx';
 import { GoalCard } from '../components/GoalCard.tsx';
 import { GoalForm } from '../components/GoalForm.tsx';
+import { HabitIcon } from '../components/HabitIcon.tsx';
+import { Icon, type IconName } from '../components/Icon.tsx';
+import { Modal } from '../components/Modal.tsx';
+import { DAY_STATE_LABEL, dayState } from '../components/WeekDots.tsx';
 import { useDeleteHabit, useHabit, useSetEntry, useUpdateHabit } from '../hooks/queries.ts';
 import { addDaysLabel, monthDay, weekdayShort } from '../lib/date.ts';
 import { plural } from '../lib/format.ts';
@@ -12,18 +16,31 @@ export function HabitDetailPage() {
   const id = Number(useParams().id);
   const habit = useHabit(id);
 
-  if (habit.isPending) return <p className="muted">Loading habit…</p>;
+  if (habit.isPending) {
+    return (
+      <div aria-hidden="true">
+        <div className="skeleton skeleton--hero" />
+        <div className="skeleton skeleton--summary" />
+      </div>
+    );
+  }
   if (habit.error || !habit.data) {
     return (
       <>
+        <BackLink />
         <ErrorMessage error={habit.error} />
-        <p>
-          <Link to="/">← Back to habits</Link>
-        </p>
       </>
     );
   }
   return <HabitDetailView habit={habit.data} />;
+}
+
+function BackLink() {
+  return (
+    <Link to="/" className="back-link">
+      <Icon name="arrowLeft" size={16} /> All habits
+    </Link>
+  );
 }
 
 function HabitDetailView({ habit }: { habit: HabitDetail }) {
@@ -40,86 +57,106 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
 
   return (
     <>
-      <p className="breadcrumb">
-        <Link to="/">← Habits</Link>
-      </p>
+      <BackLink />
 
-      {editing ? (
-        <EditHabitForm habit={habit} onDone={() => setEditing(false)} />
-      ) : (
-        <div className="page-header page-header--top">
-          <div>
-            <h1>{habit.name}</h1>
-            <p className="muted detail-subtitle">
-              <span className={`badge badge--${habit.type}`}>{habit.type === 'build' ? 'Build' : 'Break'}</span>
-              Tracking since {monthDay(habit.startDate)}
-              {habit.description ? ` · ${habit.description}` : ''}
-            </p>
-          </div>
-          <div className="actions">
-            <button className="button" type="button" onClick={() => setEditing(true)}>
-              Edit
-            </button>
-            <button className="button button--danger" type="button" onClick={handleDelete} disabled={deleteHabit.isPending}>
-              Delete
-            </button>
-          </div>
+      <header className={`hero hero--${habit.type}`}>
+        <HabitIcon type={habit.type} size="lg" />
+        <div className="hero__text">
+          <span className={`chip chip--${habit.type}`}>{habit.type === 'build' ? 'Building' : 'Breaking'}</span>
+          <h1>{habit.name}</h1>
+          <p className="hero__meta">
+            <Icon name="calendar" size={14} /> Since {monthDay(habit.startDate)}
+            {habit.description ? <span className="hero__description"> · {habit.description}</span> : null}
+          </p>
         </div>
-      )}
+        <div className="hero__actions">
+          <button className="button button--small" type="button" onClick={() => setEditing(true)}>
+            <Icon name="edit" size={14} /> Edit
+          </button>
+          <button className="button button--small button--danger-soft" type="button" onClick={handleDelete} disabled={deleteHabit.isPending}>
+            <Icon name="trash" size={14} /> Delete
+          </button>
+        </div>
+      </header>
       <ErrorMessage error={deleteHabit.error} />
 
-      <StatsRow habit={habit} />
+      <StatTiles habit={habit} />
       <LastSevenDays habit={habit} />
-      {habit.type === 'build' && habit.weekly ? <WeeklyRates weeks={habit.weekly} /> : null}
+      {habit.type === 'build' && habit.weekly ? <WeeklyChart weeks={habit.weekly} /> : null}
 
       <section className="section">
         <div className="section__header">
-          <h2>Goals</h2>
-          {!addingGoal ? (
-            <button className="button button--ghost button--small" type="button" onClick={() => setAddingGoal(true)}>
-              + Add goal
-            </button>
-          ) : null}
+          <div>
+            <h2>Goals</h2>
+            <p className="section__subtitle">Give this habit a finish line.</p>
+          </div>
+          <button className="button button--soft button--small" type="button" onClick={() => setAddingGoal(true)}>
+            <Icon name="plus" size={14} strokeWidth={2.5} /> Add goal
+          </button>
         </div>
-        {addingGoal ? <GoalForm mode="create" habits={[habit]} onDone={() => setAddingGoal(false)} /> : null}
-        {habit.goals.length === 0 && !addingGoal ? <p className="empty">No goals for this habit yet.</p> : null}
-        <div className="stack">
-          {habit.goals.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} />
-          ))}
-        </div>
+        {habit.goals.length === 0 ? (
+          <button type="button" className="empty-card" onClick={() => setAddingGoal(true)}>
+            <Icon name="target" size={20} />
+            <span>No goals yet — try “{habit.type === 'build' ? '30 days in a row' : '30 days clean'}”.</span>
+          </button>
+        ) : (
+          <div className="goal-grid">
+            {habit.goals.map((goal) => (
+              <GoalCard key={goal.id} goal={goal} />
+            ))}
+          </div>
+        )}
       </section>
+
+      {editing ? (
+        <Modal title="Edit habit" onClose={() => setEditing(false)}>
+          <EditHabitForm habit={habit} onDone={() => setEditing(false)} />
+        </Modal>
+      ) : null}
+      {addingGoal ? (
+        <Modal title="New goal" onClose={() => setAddingGoal(false)}>
+          <GoalForm mode="create" habits={[habit]} onDone={() => setAddingGoal(false)} />
+        </Modal>
+      ) : null}
     </>
   );
 }
 
-function StatsRow({ habit }: { habit: HabitDetail }) {
-  const stats =
+function StatTiles({ habit }: { habit: HabitDetail }) {
+  const tiles: { icon: IconName; label: string; value: string; accent?: boolean }[] =
     habit.type === 'build'
       ? [
-          { label: 'Current streak', value: plural(habit.stats.currentStreak, 'day') },
-          { label: 'Longest streak', value: plural(habit.stats.longestStreak, 'day') },
-          { label: 'This week', value: weekLabel(habit.weekly?.[0]?.rate) },
+          { icon: 'flame', label: 'Current streak', value: plural(habit.stats.currentStreak, 'day'), accent: true },
+          { icon: 'trophy', label: 'Longest streak', value: plural(habit.stats.longestStreak, 'day') },
+          { icon: 'chart', label: 'This week', value: formatRate(habit.weekly?.[0]?.rate) },
         ]
       : [
-          { label: 'Clean streak', value: habit.stats.relapsedToday ? 'Relapsed today' : `Day ${habit.stats.cleanStreak}` },
-          { label: 'Longest clean streak', value: plural(habit.stats.longestCleanStreak, 'day') },
-          { label: 'Relapses', value: String(habit.stats.relapseCount) },
+          {
+            icon: 'shield',
+            label: 'Clean streak',
+            value: habit.stats.relapsedToday ? 'Relapsed today' : `Day ${habit.stats.cleanStreak}`,
+            accent: true,
+          },
+          { icon: 'trophy', label: 'Longest clean run', value: plural(habit.stats.longestCleanStreak, 'day') },
+          { icon: 'undo', label: 'Relapses', value: String(habit.stats.relapseCount) },
         ];
 
   return (
-    <div className="stats">
-      {stats.map((stat) => (
-        <div key={stat.label} className="card stat">
-          <span className="stat__label">{stat.label}</span>
-          <span className="stat__value">{stat.value}</span>
+    <div className="stat-tiles">
+      {tiles.map((tile) => (
+        <div key={tile.label} className={tile.accent ? `stat-tile stat-tile--accent stat-tile--${habit.type}` : 'stat-tile'}>
+          <span className="stat-tile__icon">
+            <Icon name={tile.icon} size={18} />
+          </span>
+          <span className="stat-tile__label">{tile.label}</span>
+          <span className="stat-tile__value">{tile.value}</span>
         </div>
       ))}
     </div>
   );
 }
 
-const weekLabel = (rate: number | null | undefined) => (rate === null || rate === undefined ? '—' : `${rate}%`);
+const formatRate = (rate: number | null | undefined) => (rate === null || rate === undefined ? '—' : `${rate}%`);
 
 function LastSevenDays({ habit }: { habit: HabitDetail }) {
   const setEntry = useSetEntry();
@@ -127,28 +164,35 @@ function LastSevenDays({ habit }: { habit: HabitDetail }) {
 
   return (
     <section className="section">
-      <h2>Last 7 days</h2>
-      <p className="muted hint">
-        {isBuild ? 'Tap a day to mark it done or undo it.' : 'Tap a day to log a relapse or remove one logged by mistake.'}
-      </p>
-      <div className="days">
+      <div className="section__header">
+        <div>
+          <h2>Last 7 days</h2>
+          <p className="section__subtitle">
+            {isBuild ? 'Tap a day to mark it done — or undo it.' : 'Tap a day to log a slip — or remove one logged by mistake.'}
+          </p>
+        </div>
+      </div>
+      <div className="day-strip">
         {habit.last7.map((day, index) => {
           const isToday = index === habit.last7.length - 1;
-          const state = !day.editable ? 'inactive' : day.marked ? (isBuild ? 'done' : 'relapsed') : isBuild ? 'open' : 'clean';
-          const label = { inactive: 'Before start', done: 'Done', relapsed: 'Relapsed', open: isToday ? 'Pending' : 'Missed', clean: 'Clean' }[state];
+          const state = dayState(day, habit.type, isToday);
           return (
             <button
               key={day.date}
               type="button"
-              className={`day day--${state}`}
+              className={`day-tile day-tile--${state}${isToday ? ' is-today' : ''}`}
               disabled={!day.editable || setEntry.isPending}
               aria-pressed={day.marked}
-              aria-label={`${monthDay(day.date)}: ${label}`}
+              aria-label={`${monthDay(day.date)}: ${DAY_STATE_LABEL[state]}`}
               onClick={() => setEntry.mutate({ habitId: habit.id, date: day.date, marked: !day.marked })}
             >
-              <span className="day__weekday">{isToday ? 'Today' : weekdayShort(day.date)}</span>
-              <span className="day__date">{monthDay(day.date)}</span>
-              <span className="day__state">{label}</span>
+              <span className="day-tile__weekday">{isToday ? 'Today' : weekdayShort(day.date)}</span>
+              <span className="day-tile__mark" aria-hidden="true">
+                {state === 'done' ? <Icon name="check" size={18} strokeWidth={2.8} /> : null}
+                {state === 'relapsed' ? <Icon name="close" size={16} strokeWidth={2.8} /> : null}
+                {state === 'clean' ? <Icon name="shield" size={15} /> : null}
+              </span>
+              <span className="day-tile__date">{monthDay(day.date)}</span>
             </button>
           );
         })}
@@ -158,30 +202,33 @@ function LastSevenDays({ habit }: { habit: HabitDetail }) {
   );
 }
 
-function WeeklyRates({ weeks }: { weeks: NonNullable<HabitDetail['weekly']> }) {
+function WeeklyChart({ weeks }: { weeks: WeekRate[] }) {
+  const ordered = [...weeks].reverse(); // oldest → newest, left → right
+
   return (
     <section className="section">
-      <h2>Weekly completion</h2>
-      <div className="card weeks">
-        {weeks.map((week, index) => (
-          <div key={week.weekStart} className="week">
-            <span className="week__range">
-              {index === 0 ? 'This week' : `${monthDay(week.weekStart)} – ${addDaysLabel(week.weekStart, 6)}`}
-            </span>
-            <div className="progress progress--thin" aria-hidden="true">
-              <div className="progress__bar" style={{ width: `${week.rate ?? 0}%` }} />
+      <div className="section__header">
+        <div>
+          <h2>Weekly completion</h2>
+          <p className="section__subtitle">Monday to Sunday. Today counts once it's done.</p>
+        </div>
+      </div>
+      <div className="card week-chart">
+        {ordered.map((week, index) => {
+          const isCurrent = index === ordered.length - 1;
+          return (
+            <div key={week.weekStart} className={isCurrent ? 'week-bar is-current' : 'week-bar'}>
+              <span className="week-bar__rate">{formatRate(week.rate)}</span>
+              <div className="week-bar__track" aria-hidden="true">
+                <div className="week-bar__fill" style={{ height: `${week.rate ?? 0}%` }} />
+              </div>
+              <span className="week-bar__label">{isCurrent ? 'This week' : `${monthDay(week.weekStart)} – ${addDaysLabel(week.weekStart, 6)}`}</span>
+              <span className="week-bar__numbers">
+                {week.eligibleDays === 0 ? 'Not started' : `${week.doneDays} done · ${week.missedDays} missed`}
+              </span>
             </div>
-            <span className="week__numbers">
-              {week.eligibleDays === 0 ? (
-                <span className="muted">—</span>
-              ) : (
-                <>
-                  {week.doneDays}/{week.eligibleDays} done · {week.missedDays} missed ({week.rate}%)
-                </>
-              )}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -200,27 +247,26 @@ function EditHabitForm({ habit, onDone }: { habit: HabitDetail; onDone: () => vo
   const nameError = fieldError(updateHabit.error, 'name');
 
   return (
-    <form className="card form" onSubmit={handleSubmit} noValidate>
-      <h2>Edit habit</h2>
+    <form className="form" onSubmit={handleSubmit} noValidate>
       {updateHabit.error && !nameError ? <ErrorMessage error={updateHabit.error} /> : null}
       <label className="field">
-        <span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} aria-invalid={Boolean(nameError)} />
+        <span className="field__label">Name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} aria-invalid={Boolean(nameError)} autoFocus />
         {nameError ? <small className="field__error">{nameError}</small> : null}
       </label>
       <label className="field">
-        <span>
-          Description <span className="muted">(optional)</span>
+        <span className="field__label">
+          Description <span className="field__optional">optional</span>
         </span>
         <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
       </label>
-      <p className="muted hint">The habit type can't be changed after it is created.</p>
-      <div className="actions">
-        <button className="button button--primary" type="submit" disabled={updateHabit.isPending}>
-          {updateHabit.isPending ? 'Saving…' : 'Save'}
-        </button>
+      <p className="field__hint">The habit type and start date can't be changed after it is created.</p>
+      <div className="form__actions">
         <button className="button button--ghost" type="button" onClick={onDone}>
           Cancel
+        </button>
+        <button className="button button--primary" type="submit" disabled={updateHabit.isPending}>
+          {updateHabit.isPending ? 'Saving…' : 'Save changes'}
         </button>
       </div>
     </form>

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
 import { AuthProvider } from './auth/AuthContext.tsx';
+import '@fontsource-variable/inter';
 import './styles.css';
 
 const queryClient = new QueryClient({

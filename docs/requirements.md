@@ -84,7 +84,7 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
   - Buttons to create a habit.
 - **FR-UI-3** **Habit detail**: editable name/description, delete button, a row of the last 7 days (the edit window) where each day toggles completed/relapsed, current and longest (clean) streak, relapse count (break), weekly rates for 4 weeks (build), and the habit's goals.
 - **FR-UI-4** **Goals**: all goals with habit name, progress bar and achieved badge; create, edit and delete.
-- **FR-UI-5** Simple, clean design: one accent colour, plain CSS, no dark mode, usable on mobile widths.
+- **FR-UI-5** Clean, modern design that stays lightweight: plain CSS design tokens (no UI framework), one brand colour (teal) with orange for build habits, teal for break habits and rose only for relapses and destructive actions; forms in modal dialogs; no dark mode; usable on mobile widths; respects reduced-motion.
 
 ## 3. Date handling rules
 
