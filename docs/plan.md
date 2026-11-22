@@ -13,7 +13,7 @@ Target: everything done in one day.
 
 - [x] **T1** Scaffold `api/`: TypeScript, Express 5, `GET /api/health`, `app.ts`/`index.ts` split, Vitest configured, `config.ts` env parsing.
   `chore(api): scaffold express typescript service`
-- [ ] **T2** Prisma schema (users, habits, habit_entries, goals) + initial migration.
+- [x] **T2** Prisma schema (users, habits, habit_entries, goals) + initial migration.
   `feat(api): add prisma schema and initial migration`
 - [ ] **T3** Scaffold `web/`: Vite + React + TS, router with placeholder pages, `styles.css`.
   `chore(web): scaffold vite react app`

@@ -4,16 +4,19 @@
   "description": "Habit Shaper REST API",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest run test/domain test/unit",
     "test:integration": "vitest run test/api",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy"
   },
   "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
     "zod": "^4.6.7"
@@ -23,6 +26,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.5",
     "@types/supertest": "^7.2.1",
+    "prisma": "^6.19.3",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

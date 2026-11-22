@@ -1,0 +1,76 @@
+// Data model for Habit Shaper. See docs/design.md §2.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at")
+  habits       Habit[]
+
+  @@map("users")
+}
+
+enum HabitType {
+  build
+  break
+}
+
+model Habit {
+  id          Int          @id @default(autoincrement())
+  userId      Int          @map("user_id")
+  name        String       @db.VarChar(100)
+  description String?      @db.VarChar(500)
+  type        HabitType
+  /// The client's local date when the habit was created. Immutable.
+  startDate   DateTime     @map("start_date") @db.Date
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries     HabitEntry[]
+  goals       Goal[]
+
+  @@index([userId])
+  @@map("habits")
+}
+
+/// Build habit: the habit was completed on `date`. Break habit: the user relapsed on `date`.
+model HabitEntry {
+  id        Int      @id @default(autoincrement())
+  habitId   Int      @map("habit_id")
+  date      DateTime @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+  @@map("habit_entries")
+}
+
+enum GoalTargetType {
+  streak
+  weekly
+}
+
+model Goal {
+  id          Int            @id @default(autoincrement())
+  habitId     Int            @map("habit_id")
+  title       String         @db.VarChar(100)
+  targetType  GoalTargetType @map("target_type")
+  targetValue Int            @map("target_value")
+  notes       String?        @db.VarChar(500)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  habit       Habit          @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@index([habitId])
+  @@map("goals")
+}
