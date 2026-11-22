@@ -35,7 +35,7 @@ Target: everything done in one day.
 
 ## Phase 3 — Web
 
-- [ ] **T10** API client (fetch wrapper, error type, `today()` helper), TanStack Query setup, auth context, Login/Register pages, route guard, logout.
+- [x] **T10** API client (fetch wrapper, error type, `today()` helper), TanStack Query setup, auth context, Login/Register pages, route guard, logout.
   `feat(web): add login, register and auth guard`
 - [ ] **T11** Dashboard: Build/Break sections, toggles, create-habit form.
   `feat(web): add habits dashboard`
