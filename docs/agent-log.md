@@ -118,3 +118,23 @@ seeded), 67 unit tests, 42 API integration tests, end-to-end acceptance script, 
 
 **Next**: push to the private GitHub repository `habit-shaper-moch-fauzan-fadilah` and invite the
 reviewer (done by the developer).
+
+---
+
+## Session 3 — 2026-11-22 — Backdated start dates
+
+**Prompt** (translated): after the agent pointed out that a brand-new habit could not be
+backfilled, the developer replied "go ahead".
+
+**Change**: a habit's start date can now be chosen at creation, from today back to 6 days ago
+(the same edit window as entries), so a user who starts tracking can fill in the last few days.
+For a break habit the start date is the first clean day ("stopped since"). Requirements FR-HAB-1,
+DR-1/DR-3 and acceptance criterion 3 were updated; the API now takes `?today=` on
+`POST /api/habits` and rejects older start dates with `422 DATE_OUT_OF_WINDOW`.
+
+**Verification**: new unit test for `isWithinEditWindow`, five new API integration tests
+(default, backfill to streak 2, backdated break habit, too old / future rejected, missing today),
+the acceptance script, and a headless-Chrome run of the new "Started / Stopped since" picker.
+
+**Not done by the agent**: pushing to GitHub and inviting the reviewer — outward-facing steps
+left to the developer.
