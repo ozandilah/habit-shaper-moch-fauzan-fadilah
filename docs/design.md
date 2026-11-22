@@ -139,17 +139,20 @@ All functions take and return `YYYY-MM-DD` strings (type `IsoDate`) and are pure
 
 ```ts
 // dates.ts
+isIsoDate(value: string): boolean                  // real calendar date in YYYY-MM-DD
 addDays(d: IsoDate, n: number): IsoDate
 diffDays(a: IsoDate, b: IsoDate): number          // a − b
 isoWeekStart(d: IsoDate): IsoDate                  // Monday
-isValidToday(today: IsoDate, serverUtcDate: IsoDate): boolean     // DR-3, ±1 day
+serverUtcToday(now?: Date): IsoDate
+isValidToday(today: string, serverToday: IsoDate): boolean        // DR-3, ±1 day
+editWindow(today): IsoDate[]                       // today−6 … today, oldest first
 isInEditWindow(date, today, startDate): boolean                    // DR-4
-last7(today): IsoDate[]                            // today−6 … today
+toDbDate(d: IsoDate): Date / fromDbDate(d: Date): IsoDate          // Prisma DATE ⇄ IsoDate
 
-// buildStats.ts — entries = set of completed dates
-currentStreak(entries, today): number              // FR-BLD-2
-longestStreak(entries): number                     // FR-BLD-3
-weeklyRates(entries, startDate, today, weeks = 4): WeekRate[]      // FR-BLD-4
+// buildStats.ts — completed = set of completed dates
+currentStreak(completed, today): number            // FR-BLD-2
+longestStreak(completed, today): number            // FR-BLD-3
+weeklyRates(completed, startDate, today, weeks = 4): WeekRate[]    // FR-BLD-4, newest first
   // WeekRate = { weekStart, eligibleDays, doneDays, missedDays, rate: number | null }
 
 // breakStats.ts — relapses = set of relapse dates
@@ -157,7 +160,9 @@ cleanStreak(relapses, startDate, today): number    // FR-BRK-2
 longestCleanStreak(relapses, startDate, today): number             // FR-BRK-3
 
 // goalProgress.ts
-goalProgress(goal, stats): { current: number; target: number; achieved: boolean }   // FR-GOAL-5
+isGoalTypeAllowed(targetType, habitType): boolean  // FR-GOAL-2
+isValidTargetValue(targetType, value): boolean     // streak 1–365, weekly 1–7
+goalProgress({ targetType, targetValue }, { streak, doneThisWeek }): { current, target, achieved }   // FR-GOAL-5
 ```
 
 Entries dated after `today` (possible only if a client's clock moved backwards) are ignored by

@@ -22,7 +22,7 @@ Target: everything done in one day.
 
 ## Phase 2 — API
 
-- [ ] **T5** Domain date helpers + build/break stats + goal progress as pure functions, test-first.
+- [x] **T5** Domain date helpers + build/break stats + goal progress as pure functions, test-first.
   `test(api): ...` / `feat(api): add streak, weekly rate and goal progress logic`
 - [ ] **T6** Error handling (`AppError`, error shape), zod validation helper, auth routes (register/login/logout/me), `requireAuth` middleware, integration tests.
   `feat(api): add email/password auth with jwt cookie`
