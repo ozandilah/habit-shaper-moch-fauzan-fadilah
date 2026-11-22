@@ -11,7 +11,8 @@
     "test:integration": "vitest run test/api",
     "test:watch": "vitest",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy"
+    "db:migrate": "prisma migrate deploy",
+    "start:container": "prisma migrate deploy && node dist/index.js"
   },
   "license": "UNLICENSED",
   "type": "module",

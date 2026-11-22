@@ -32,7 +32,7 @@ compose.yml
 README.md
 CLAUDE.md
 docs/                     requirements, design, plan, agent log
-db/init/                  MySQL init SQL (creates the test database + grants)
+db/init/                  MySQL first-boot script (creates the test database + grants)
 api/
   Dockerfile
   prisma/schema.prisma
@@ -256,8 +256,8 @@ type GoalWithProgress = {
 
 | Service | Image | Notes |
 | --- | --- | --- |
-| `db` | `mysql:8.4` | Volume `db-data`; `db/init/*.sql` creates `habit_shaper_test`; healthcheck `mysqladmin ping`. Port not published. |
-| `api` | built from `api/` (Node 22 slim + openssl) | `depends_on: db (service_healthy)`; command: `prisma migrate deploy && node dist/seed.js && node dist/index.js`. |
+| `db` | `mysql:8.4` | Volume `db-data`; `db/init/01-create-test-database.sh` creates `${MYSQL_DATABASE}_test` on first boot; healthcheck `mysqladmin ping` over TCP. Port not published. |
+| `api` | built from `api/` (single stage, Node 22 slim + openssl; keeps dev deps so tests run in the container) | `depends_on: db (service_healthy)`; command `npm run start:container` = `prisma migrate deploy && node dist/seed.js && node dist/index.js` (seed added in T9). Gets `DATABASE_URL` and `TEST_DATABASE_URL`. |
 | `web` | built from `web/` (node build stage → `nginx:alpine`) | Publishes `${WEB_PORT:-8080}:80`; proxies `/api/` to `api:3000`; SPA fallback to `index.html`. |
 
 Environment variables (all have development defaults in `compose.yml`, so `.env` is optional):
