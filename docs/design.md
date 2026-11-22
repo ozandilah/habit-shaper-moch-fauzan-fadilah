@@ -51,11 +51,13 @@ api/
       auth.ts             cookie + JWT middleware
       errors.ts           AppError + error handler
       validate.ts         zod request validation helper
+      params.ts           `today` / id / date parameter parsing
     routes/
       auth.routes.ts
       habits.routes.ts
       goals.routes.ts
     services/             DB access + composing domain functions
+      habitStats.ts       habit row → summary, last7, weekly, goal stats
     seed.ts               idempotent demo seed
   test/
     unit/*.test.ts        unit tests for app wiring and config (no DB)
@@ -213,7 +215,7 @@ Base path `/api`. JSON bodies. Auth via the `token` cookie. All endpoints except
 | `GET /api/habits` **(today)** | — | `200 { habits: HabitSummary[] }` ordered by `createdAt` |
 | `POST /api/habits` | `{ name, description?, type, startDate }` | `201 { habit: HabitSummary }` · `422 INVALID_TODAY` (startDate) |
 | `GET /api/habits/:id` **(today)** | — | `200 { habit: HabitDetail }` |
-| `PATCH /api/habits/:id` | `{ name?, description? }` | `200 { habit: HabitSummary }` — needs `today` too **(today)** |
+| `PATCH /api/habits/:id` **(today)** | `{ name?, description? }` (strict: `type`/`startDate` → `400`; empty description → `null`) | `200 { habit: HabitSummary }` |
 | `DELETE /api/habits/:id` | — | `204` (cascades entries + goals) |
 | `PUT /api/habits/:id/entries/:date` **(today)** | — | `204` idempotent · `422 DATE_OUT_OF_WINDOW` |
 | `DELETE /api/habits/:id/entries/:date` **(today)** | — | `204` idempotent · `422 DATE_OUT_OF_WINDOW` |
