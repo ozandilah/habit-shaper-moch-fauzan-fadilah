@@ -1,0 +1,282 @@
+# Habit Shaper — Design
+
+Implements [`requirements.md`](./requirements.md). Requirement IDs (e.g. `FR-BLD-2`) are referenced
+where relevant.
+
+## 1. Architecture
+
+```
+            browser
+               │  http://localhost:8080
+               ▼
+┌──────────────────────────────┐
+│ web  (nginx)                 │  serves the built React SPA
+│  /        → static files     │
+│  /api/*   → proxy to api:3000│  same origin → no CORS, cookie just works
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│ api  (Node 22, Express 5, TS)│  on start: prisma migrate deploy → seed → listen
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│ db   (MySQL 8.4)             │  named volume, healthcheck; not exposed to host
+└──────────────────────────────┘
+```
+
+### Repository layout
+
+```
+compose.yml
+.env.example
+README.md
+CLAUDE.md
+docs/                     requirements, design, plan, agent log
+db/init/                  MySQL init SQL (creates the test database + grants)
+api/
+  Dockerfile
+  prisma/schema.prisma
+  prisma/migrations/
+  src/
+    index.ts              bootstrap (listen)
+    app.ts                express app factory (used by tests)
+    config.ts             env parsing (zod)
+    db.ts                 Prisma client
+    domain/               PURE functions — no I/O
+      dates.ts            YYYY-MM-DD arithmetic, ISO weeks, window checks
+      buildStats.ts       streak, longest streak, weekly rates
+      breakStats.ts       clean streak, longest clean streak
+      goalProgress.ts
+    http/
+      auth.ts             cookie + JWT middleware
+      errors.ts           AppError + error handler
+      validate.ts         zod request validation helper
+    routes/
+      auth.routes.ts
+      habits.routes.ts
+      goals.routes.ts
+    services/             DB access + composing domain functions
+    seed.ts               idempotent demo seed
+  test/
+    domain/*.test.ts      unit tests (no DB)
+    api/*.test.ts         integration tests (supertest + test DB)
+web/
+  Dockerfile              multi-stage: vite build → nginx
+  nginx.conf
+  src/
+    main.tsx, App.tsx     router + auth guard
+    api/                  fetch wrapper + typed endpoint functions
+    lib/date.ts           local today as YYYY-MM-DD
+    pages/                Login, Register, Dashboard, HabitDetail, Goals
+    components/
+    styles.css
+```
+
+### Technology choices
+
+| Concern | Choice | Why |
+| --- | --- | --- |
+| API framework | Express 5 | Familiar, minimal; v5 forwards async errors to the error handler. |
+| ORM / migrations | Prisma 6 | Type-safe client; `prisma migrate deploy` runs cleanly at container start. |
+| Validation | Zod | Request schemas + inferred types in one place. |
+| Auth | `jsonwebtoken` + `bcrypt` + `cookie-parser` | Requirements FR-AUTH-1…7. |
+| Tests | Vitest + supertest | Fast unit tests; HTTP-level integration tests. |
+| Frontend | Vite + React 18 + TS, React Router, TanStack Query | Router for 5 pages; Query handles caching/invalidation after toggles. |
+| Styling | Plain CSS with a few CSS variables | "Lightweight, simple and clean". |
+
+Types are not shared between `api/` and `web/` (no shared package, by decision); the web app
+keeps its own small `api/types.ts` mirroring the contract below.
+
+## 2. Data model (ERD)
+
+```
+users 1───* habits 1───* habit_entries
+                 1───* goals
+```
+
+```
+users
+  id             INT PK AUTO_INCREMENT
+  email          VARCHAR(255) UNIQUE NOT NULL      -- lowercased
+  password_hash  VARCHAR(255) NOT NULL
+  created_at     DATETIME NOT NULL DEFAULT now
+
+habits
+  id             INT PK AUTO_INCREMENT
+  user_id        INT FK → users.id ON DELETE CASCADE, INDEX
+  name           VARCHAR(100) NOT NULL
+  description    VARCHAR(500) NULL
+  type           ENUM('build','break') NOT NULL     -- immutable
+  start_date     DATE NOT NULL                      -- client's today at creation; immutable
+  created_at     DATETIME NOT NULL DEFAULT now
+  updated_at     DATETIME NOT NULL
+
+habit_entries                                       -- build: completed; break: relapsed
+  id             INT PK AUTO_INCREMENT
+  habit_id       INT FK → habits.id ON DELETE CASCADE
+  date           DATE NOT NULL
+  created_at     DATETIME NOT NULL DEFAULT now
+  UNIQUE (habit_id, date)
+
+goals
+  id             INT PK AUTO_INCREMENT
+  habit_id       INT FK → habits.id ON DELETE CASCADE, INDEX
+  title          VARCHAR(100) NOT NULL
+  target_type    ENUM('streak','weekly') NOT NULL   -- immutable
+  target_value   INT NOT NULL                       -- streak 1–365, weekly 1–7
+  notes          VARCHAR(500) NULL
+  created_at     DATETIME NOT NULL DEFAULT now
+  updated_at     DATETIME NOT NULL
+```
+
+A single `habit_entries` table serves both habit types; its meaning comes from `habits.type`.
+Goal ownership is checked through `goals.habit_id → habits.user_id`.
+
+## 3. Domain logic
+
+All functions take and return `YYYY-MM-DD` strings (type `IsoDate`) and are pure.
+
+```ts
+// dates.ts
+addDays(d: IsoDate, n: number): IsoDate
+diffDays(a: IsoDate, b: IsoDate): number          // a − b
+isoWeekStart(d: IsoDate): IsoDate                  // Monday
+isValidToday(today: IsoDate, serverUtcDate: IsoDate): boolean     // DR-3, ±1 day
+isInEditWindow(date, today, startDate): boolean                    // DR-4
+last7(today): IsoDate[]                            // today−6 … today
+
+// buildStats.ts — entries = set of completed dates
+currentStreak(entries, today): number              // FR-BLD-2
+longestStreak(entries): number                     // FR-BLD-3
+weeklyRates(entries, startDate, today, weeks = 4): WeekRate[]      // FR-BLD-4
+  // WeekRate = { weekStart, eligibleDays, doneDays, missedDays, rate: number | null }
+
+// breakStats.ts — relapses = set of relapse dates
+cleanStreak(relapses, startDate, today): number    // FR-BRK-2
+longestCleanStreak(relapses, startDate, today): number             // FR-BRK-3
+
+// goalProgress.ts
+goalProgress(goal, stats): { current: number; target: number; achieved: boolean }   // FR-GOAL-5
+```
+
+Entries dated after `today` (possible only if a client's clock moved backwards) are ignored by
+all stats functions.
+
+## 4. API contract
+
+Base path `/api`. JSON bodies. Auth via the `token` cookie. All endpoints except
+`register`, `login` and `health` return `401 UNAUTHENTICATED` without a valid session.
+
+**Error shape** (all errors):
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Human readable", "details": [ ... ] } }
+```
+
+| Status | Codes |
+| --- | --- |
+| 400 | `VALIDATION_ERROR`, `GOAL_TYPE_NOT_ALLOWED` |
+| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` |
+| 404 | `NOT_FOUND` (also for other users' resources) |
+| 409 | `EMAIL_TAKEN` |
+| 422 | `INVALID_TODAY`, `DATE_OUT_OF_WINDOW` |
+
+`today` query parameter: required (`YYYY-MM-DD`, validated per DR-3) on every endpoint marked **(today)**.
+
+### Health
+
+| Method & path | Response |
+| --- | --- |
+| `GET /api/health` | `200 { "status": "ok" }` |
+
+### Auth
+
+| Method & path | Body | Response |
+| --- | --- | --- |
+| `POST /api/auth/register` | `{ email, password }` | `201 { user }` + sets cookie · `409 EMAIL_TAKEN` |
+| `POST /api/auth/login` | `{ email, password }` | `200 { user }` + sets cookie · `401 INVALID_CREDENTIALS` |
+| `POST /api/auth/logout` | — | `204`, clears cookie |
+| `GET /api/auth/me` | — | `200 { user }` · `401` |
+
+`user` = `{ id, email }`.
+
+### Habits
+
+| Method & path | Body | Response |
+| --- | --- | --- |
+| `GET /api/habits` **(today)** | — | `200 { habits: HabitSummary[] }` ordered by `createdAt` |
+| `POST /api/habits` | `{ name, description?, type, startDate }` | `201 { habit: HabitSummary }` · `422 INVALID_TODAY` (startDate) |
+| `GET /api/habits/:id` **(today)** | — | `200 { habit: HabitDetail }` |
+| `PATCH /api/habits/:id` | `{ name?, description? }` | `200 { habit: HabitSummary }` — needs `today` too **(today)** |
+| `DELETE /api/habits/:id` | — | `204` (cascades entries + goals) |
+| `PUT /api/habits/:id/entries/:date` **(today)** | — | `204` idempotent · `422 DATE_OUT_OF_WINDOW` |
+| `DELETE /api/habits/:id/entries/:date` **(today)** | — | `204` idempotent · `422 DATE_OUT_OF_WINDOW` |
+
+```ts
+type HabitSummary = {
+  id: number; name: string; description: string | null;
+  type: 'build' | 'break'; startDate: IsoDate; createdAt: string;
+  stats: BuildSummary | BreakSummary;
+};
+type BuildSummary = { currentStreak: number; longestStreak: number; doneToday: boolean };
+type BreakSummary = { cleanStreak: number; longestCleanStreak: number; relapseCount: number; relapsedToday: boolean };
+
+type HabitDetail = HabitSummary & {
+  last7: { date: IsoDate; marked: boolean; editable: boolean }[];   // marked = completed / relapsed
+  weekly: WeekRate[] | null;                                        // build only, 4 weeks, newest first
+  goals: GoalWithProgress[];
+};
+```
+
+### Goals
+
+| Method & path | Body | Response |
+| --- | --- | --- |
+| `GET /api/goals` **(today)** | — | `200 { goals: GoalWithProgress[] }` (optional `?habitId=`) |
+| `POST /api/goals` **(today)** | `{ habitId, title, targetType, targetValue, notes? }` | `201 { goal }` · `400 GOAL_TYPE_NOT_ALLOWED` · `404` (habit) |
+| `PATCH /api/goals/:id` **(today)** | `{ title?, targetValue?, notes? }` | `200 { goal }` |
+| `DELETE /api/goals/:id` | — | `204` |
+
+```ts
+type GoalWithProgress = {
+  id: number; habitId: number; habitName: string; habitType: 'build' | 'break';
+  title: string; targetType: 'streak' | 'weekly'; targetValue: number; notes: string | null;
+  progress: { current: number; target: number; achieved: boolean };
+};
+```
+
+## 5. Auth flow
+
+- Register/login: validate → bcrypt (cost 10) → sign JWT `{ sub: userId }` with `JWT_SECRET`, 7-day expiry → set cookie `token` (`httpOnly`, `SameSite=Lax`, `Secure` when `COOKIE_SECURE=true`, `path=/`, `maxAge` 7 days).
+- `requireAuth` middleware verifies the cookie and sets `req.userId`; every service query filters by it.
+- The SPA calls `GET /api/auth/me` on load to decide between the app and the login page.
+
+## 6. Containers & configuration
+
+| Service | Image | Notes |
+| --- | --- | --- |
+| `db` | `mysql:8.4` | Volume `db-data`; `db/init/*.sql` creates `habit_shaper_test`; healthcheck `mysqladmin ping`. Port not published. |
+| `api` | built from `api/` (Node 22 slim + openssl) | `depends_on: db (service_healthy)`; command: `prisma migrate deploy && node dist/seed.js && node dist/index.js`. |
+| `web` | built from `web/` (node build stage → `nginx:alpine`) | Publishes `${WEB_PORT:-8080}:80`; proxies `/api/` to `api:3000`; SPA fallback to `index.html`. |
+
+Environment variables (all have development defaults in `compose.yml`, so `.env` is optional):
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `MYSQL_ROOT_PASSWORD` | `rootpassword` | db |
+| `MYSQL_DATABASE` | `habit_shaper` | db, api |
+| `MYSQL_USER` / `MYSQL_PASSWORD` | `habit` / `habitpassword` | db, api |
+| `JWT_SECRET` | `change-me-in-production` | api |
+| `COOKIE_SECURE` | `false` | api |
+| `SEED_DEMO` | `true` | api |
+| `WEB_PORT` | `8080` | web |
+
+`DATABASE_URL` is assembled in `compose.yml` from the MySQL variables.
+
+## 7. Testing
+
+- `api/test/domain`: unit tests for every function in §3, including edge cases (empty history, today pending, relapse today, start date mid-week, gaps, week boundaries, month/year boundaries).
+- `api/test/api`: integration tests against `habit_shaper_test`: auth flow, `401` without a cookie, cross-user `404`, edit-window `422`, `weekly` goal on a break habit `400`, cascade delete.
+- Commands (from the repo root):
+  - `docker compose run --rm api npm test` — unit tests
+  - `docker compose run --rm api npm run test:integration` — integration tests (needs `db`)
