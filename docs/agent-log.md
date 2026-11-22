@@ -274,3 +274,13 @@ numbers only the sections it renders.
   any failed check or page error.
 
 **Verification**: the committed script passes all 16 checks against a local stack.
+
+## Session 9 — Skill vendored into the repository
+
+**Prompt** (developer): why is there no skills folder, and how do I make it a Matt Pocock skill?
+
+**Decision**: replaced the plugin reference with a project skill. `.claude/skills/grilling/` holds
+the upstream `SKILL.md` unchanged plus its MIT `LICENSE`, and `.claude/skills/README.md` records
+the source and version. Only the skill actually used is copied; the plugin's other skills and its
+OpenAI agent config are left out. `.claude/settings.json` was removed: with both in place the same
+skill would load twice.

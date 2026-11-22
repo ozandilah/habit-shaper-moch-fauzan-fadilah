@@ -136,11 +136,10 @@ written test-first.
 ### Tooling
 
 - **Agent**: Claude Code with Claude Opus 5.5.
-- **Skills**: the [`mattpocock-skills`](https://github.com/mattpocock/skills) plugin (v1.3.1,
-  MIT) from the official Claude Code plugin marketplace. Its `grilling` skill drove the
-  requirements session in `docs/agent-log.md` Session 1. The plugin is installed per machine,
-  not vendored here; [`.claude/settings.json`](.claude/settings.json) enables it, so Claude Code
-  offers to install it when the repository is opened.
+- **Skills**: [`.claude/skills/`](.claude/skills/) holds the project skills Claude Code loads
+  automatically. `grilling` comes from Matt Pocock's [skills](https://github.com/mattpocock/skills)
+  (v1.3.1, MIT, copied unchanged with its license) and drove the requirements session in
+  `docs/agent-log.md` Session 1. Ask the agent to "grill" you, or run `/grilling`.
 - **Checks beyond the test suites**: [`scripts/acceptance.mjs`](scripts/acceptance.mjs) walks the
   acceptance criteria through the API; [`scripts/ui-interactions.mjs`](scripts/ui-interactions.mjs)
   drives every UI interaction in headless Chrome (Puppeteer). Usage is in each file's header.
