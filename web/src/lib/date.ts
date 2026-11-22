@@ -23,3 +23,10 @@ export function weekdayShort(date: IsoDate): string {
 export function monthDay(date: IsoDate): string {
   return toLocalDate(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+
+/** `monthDay` of the date `days` after `date`, e.g. the Sunday that ends a week. */
+export function addDaysLabel(date: IsoDate, days: number): string {
+  const local = toLocalDate(date);
+  local.setDate(local.getDate() + days);
+  return local.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}

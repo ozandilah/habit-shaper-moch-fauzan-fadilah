@@ -39,7 +39,7 @@ Target: everything done in one day.
   `feat(web): add login, register and auth guard`
 - [x] **T11** Dashboard: Build/Break sections, toggles, create-habit form.
   `feat(web): add habits dashboard`
-- [ ] **T12** Habit detail: edit/delete, last-7-days toggles, streak stats, weekly rates (build), goals list.
+- [x] **T12** Habit detail: edit/delete, last-7-days toggles, streak stats, weekly rates (build), goals list.
   `feat(web): add habit detail page`
 - [ ] **T13** Goals page: list with progress bars, create/edit/delete.
   `feat(web): add goals page`
