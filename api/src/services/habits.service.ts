@@ -76,11 +76,12 @@ export async function getHabitDetail(userId: number, habitId: number, today: Iso
 export async function createHabit(
   userId: number,
   input: { name: string; description: string | null; type: HabitType; startDate: IsoDate },
+  today: IsoDate,
 ) {
   const habit = await prisma.habit.create({
     data: { userId, name: input.name, description: input.description, type: input.type, startDate: toDbDate(input.startDate) },
   });
-  return toSummary(habit, computeHabitStats({ ...habit, entries: [] }, input.startDate));
+  return toSummary(habit, computeHabitStats({ ...habit, entries: [] }, today));
 }
 
 export async function updateHabit(

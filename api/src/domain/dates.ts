@@ -70,10 +70,15 @@ export function editWindow(today: IsoDate): IsoDate[] {
   return Array.from({ length: EDIT_WINDOW_DAYS }, (_, i) => addDays(today, i - (EDIT_WINDOW_DAYS - 1)));
 }
 
+/** True if `date` is today or one of the six days before it. Also bounds a new habit's start date. */
+export function isWithinEditWindow(date: IsoDate, today: IsoDate): boolean {
+  const age = diffDays(today, date);
+  return age >= 0 && age < EDIT_WINDOW_DAYS;
+}
+
 /** DR-4: an entry date must be in the edit window and not before the habit's start date. */
 export function isInEditWindow(date: IsoDate, today: IsoDate, startDate: IsoDate): boolean {
-  const age = diffDays(today, date);
-  return age >= 0 && age < EDIT_WINDOW_DAYS && date >= startDate;
+  return isWithinEditWindow(date, today) && date >= startDate;
 }
 
 /** Prisma maps MySQL `DATE` columns to `Date` objects at UTC midnight. */

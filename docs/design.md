@@ -149,6 +149,7 @@ isoWeekStart(d: IsoDate): IsoDate                  // Monday
 serverUtcToday(now?: Date): IsoDate
 isValidToday(today: string, serverToday: IsoDate): boolean        // DR-3, ±1 day
 editWindow(today): IsoDate[]                       // today−6 … today, oldest first
+isWithinEditWindow(date, today): boolean           // today−6 … today (also bounds a new habit's startDate)
 isInEditWindow(date, today, startDate): boolean                    // DR-4
 toDbDate(d: IsoDate): Date / fromDbDate(d: Date): IsoDate          // Prisma DATE ⇄ IsoDate
 
@@ -214,7 +215,7 @@ Base path `/api`. JSON bodies. Auth via the `token` cookie. All endpoints except
 | Method & path | Body | Response |
 | --- | --- | --- |
 | `GET /api/habits` **(today)** | — | `200 { habits: HabitSummary[] }` ordered by `createdAt` |
-| `POST /api/habits` | `{ name, description?, type, startDate }` | `201 { habit: HabitSummary }` · `422 INVALID_TODAY` (startDate) |
+| `POST /api/habits` **(today)** | `{ name, description?, type, startDate? }` (defaults to today; `today − 6 … today`) | `201 { habit: HabitSummary }` · `422 DATE_OUT_OF_WINDOW` (startDate) |
 | `GET /api/habits/:id` **(today)** | — | `200 { habit: HabitDetail }` |
 | `PATCH /api/habits/:id` **(today)** | `{ name?, description? }` (strict: `type`/`startDate` → `400`; empty description → `null`) | `200 { habit: HabitSummary }` |
 | `DELETE /api/habits/:id` | — | `204` (cascades entries + goals) |

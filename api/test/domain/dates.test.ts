@@ -5,6 +5,7 @@ import {
   editWindow,
   fromDbDate,
   isInEditWindow,
+  isWithinEditWindow,
   isIsoDate,
   isoWeekStart,
   isValidToday,
@@ -89,6 +90,15 @@ describe('editWindow / isInEditWindow', () => {
     expect(isInEditWindow('2026-11-23', '2026-11-22', '2026-01-01')).toBe(false);
     expect(isInEditWindow('2026-11-15', '2026-11-22', '2026-01-01')).toBe(false);
     expect(isInEditWindow('2026-11-19', '2026-11-22', '2026-11-20')).toBe(false);
+  });
+});
+
+describe('isWithinEditWindow', () => {
+  it('accepts today and the six days before it only', () => {
+    expect(isWithinEditWindow('2026-11-22', '2026-11-22')).toBe(true);
+    expect(isWithinEditWindow('2026-11-16', '2026-11-22')).toBe(true);
+    expect(isWithinEditWindow('2026-11-15', '2026-11-22')).toBe(false);
+    expect(isWithinEditWindow('2026-11-23', '2026-11-22')).toBe(false);
   });
 });
 

@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Config } from '../config.js';
+import { isWithinEditWindow } from '../domain/dates.js';
 import { currentUserId, requireAuth } from '../http/auth.js';
+import { AppError } from '../http/errors.js';
 import { isoDateSchema, parseId, parseToday } from '../http/params.js';
 import { parse } from '../http/validate.js';
 import {
@@ -26,7 +28,8 @@ const createSchema = z.object({
   name: nameSchema,
   description: descriptionSchema.optional().transform((value) => value ?? null),
   type: z.enum(['build', 'break']),
-  startDate: z.unknown(),
+  // Defaults to today; may be up to 6 days back so recent history can be filled in.
+  startDate: isoDateSchema.optional(),
 });
 
 // Strict: type and startDate are immutable (FR-HAB-2), so sending them is an error.
@@ -42,9 +45,12 @@ export function habitsRouter(config: Config): Router {
   });
 
   router.post('/', async (req, res) => {
-    const { startDate: rawStartDate, ...input } = parse(createSchema, req.body);
-    const startDate = parseToday(rawStartDate, 'startDate');
-    res.status(201).json({ habit: await createHabit(currentUserId(req), { ...input, startDate }) });
+    const today = parseToday(req.query.today);
+    const { startDate = today, ...input } = parse(createSchema, req.body);
+    if (!isWithinEditWindow(startDate, today)) {
+      throw new AppError(422, 'DATE_OUT_OF_WINDOW', 'A habit can start today or up to 6 days ago');
+    }
+    res.status(201).json({ habit: await createHabit(currentUserId(req), { ...input, startDate }, today) });
   });
 
   router.get('/:id', async (req, res) => {

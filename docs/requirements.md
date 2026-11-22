@@ -12,7 +12,7 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
 | **Build habit** | A habit the user wants to do every day (e.g. meditate). |
 | **Break habit** | A habit the user wants to stop (e.g. smoking). |
 | **Entry** | A record that a habit "happened" on a calendar date. For a build habit it means *completed*; for a break habit it means *relapsed*. At most one entry per habit per date. |
-| **Start date** | The calendar date a habit was created, in the user's local time. No entries before it. |
+| **Start date** | The first tracked day of a habit, chosen at creation: today or up to 6 days back. No entries before it. |
 | **Today** | The user's local calendar date, sent by the client as `YYYY-MM-DD`. |
 | **Edit window** | Today and the 6 days before it (7 dates in total). Entries can only be added or removed inside it. |
 | **Streak** | For a build habit: consecutive completed days. |
@@ -33,7 +33,7 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
 
 ### 2.2 Habits (common)
 
-- **FR-HAB-1** A user can create a habit with `name` (1–100 chars), optional `description` (≤ 500 chars) and `type` (`build` | `break`). Its `startDate` is the client's today at creation time.
+- **FR-HAB-1** A user can create a habit with `name` (1–100 chars), optional `description` (≤ 500 chars) and `type` (`build` | `break`). Its `startDate` defaults to the client's today and may be set up to 6 days back (the edit window), so a user can start tracking and fill in the last few days; otherwise `422 DATE_OUT_OF_WINDOW`. For a break habit the start date is the first clean day.
 - **FR-HAB-2** A user can edit a habit's `name` and `description`. `type` and `startDate` are immutable.
 - **FR-HAB-3** A user can delete a habit after a confirmation dialog. Deletion is permanent and cascades to its entries and goals. There is no archive.
 - **FR-HAB-4** A user can list their habits, grouped by type, each with its summary stats (§2.3 / §2.4).
@@ -90,7 +90,7 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
 
 - **DR-1** The server has no notion of user timezone. The client sends its local date as `YYYY-MM-DD` — as `startDate` on habit creation, as the entry `date`, and as `today` on any request whose result depends on today.
 - **DR-2** Dates are stored as MySQL `DATE`. Server-side date arithmetic works on calendar dates only (UTC-based helpers), never on local-time `Date` objects.
-- **DR-3** A client-supplied `today`/`startDate` must be within ±1 day of the server's UTC date (covers UTC−12 … UTC+14); otherwise `422 INVALID_TODAY`.
+- **DR-3** A client-supplied `today` must be within ±1 day of the server's UTC date (covers UTC−12 … UTC+14); otherwise `422 INVALID_TODAY`.
 - **DR-4** An entry `date` must be in `[today − 6, today]` and `≥ startDate`; otherwise `422 DATE_OUT_OF_WINDOW`. Future dates are therefore always rejected.
 
 ## 4. Non-functional requirements
@@ -112,7 +112,7 @@ reminders/notifications, habit archiving, custom cadences, goal deadlines, persi
 
 1. `docker compose up` on a clean machine → app reachable at `http://localhost:8080`, migrations applied, demo user present.
 2. Register → land on an empty dashboard. Log out → log back in → same data.
-3. On the demo habit "Read 20 pages" (streak 2, today pending), mark today done → streak 3; unmark today → streak 2 again (pending today does not break it). A new build habit "Meditate" marked done today → streak 1; marking yesterday is rejected (`422`, before its start date).
+3. On the demo habit "Read 20 pages" (streak 2, today pending), mark today done → streak 3; unmark today → streak 2 again (pending today does not break it). A new build habit "Meditate" started yesterday: mark yesterday and today → streak 2. A start date 7 days back is rejected (`422`).
 4. Weekly rate for the current week shows done/missed counts per FR-BLD-4.
 5. Create break habit "Smoking" → Day 1. Log relapse today → Day 0. Delete the relapse → Day 1.
 6. Create goal "30 clean days" (streak, 30) on "Smoking" → `1/30 days`, not achieved. Creating a `weekly` goal on it is rejected.

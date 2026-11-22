@@ -18,7 +18,7 @@ describe('authentication', () => {
 describe('creating and listing habits', () => {
   it('creates a build habit starting today with empty stats', async () => {
     const agent = await loggedInAgent();
-    const res = await agent.post('/api/habits').send({ name: '  Meditate ', type: 'build', startDate: TODAY });
+    const res = await agent.post(`/api/habits${q}`).send({ name: '  Meditate ', type: 'build', startDate: TODAY });
 
     expect(res.status).toBe(201);
     expect(res.body.habit).toMatchObject({
@@ -32,25 +32,59 @@ describe('creating and listing habits', () => {
 
   it('starts a break habit on day 1', async () => {
     const agent = await loggedInAgent();
-    const res = await agent.post('/api/habits').send({ name: 'Smoking', type: 'break', startDate: TODAY });
+    const res = await agent.post(`/api/habits${q}`).send({ name: 'Smoking', type: 'break', startDate: TODAY });
 
     expect(res.body.habit.stats).toEqual({ cleanStreak: 1, longestCleanStreak: 1, relapseCount: 0, relapsedToday: false });
   });
 
   it('validates the body', async () => {
     const agent = await loggedInAgent();
-    const res = await agent.post('/api/habits').send({ name: '', type: 'sometimes', startDate: TODAY });
+    const res = await agent.post(`/api/habits${q}`).send({ name: '', type: 'sometimes', startDate: TODAY });
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('rejects a start date that is not the client today', async () => {
+  it('defaults the start date to today', async () => {
     const agent = await loggedInAgent();
-    const res = await agent.post('/api/habits').send({ name: 'Read', type: 'build', startDate: daysAgo(10) });
+    const res = await agent.post(`/api/habits${q}`).send({ name: 'Read', type: 'build' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.habit.startDate).toBe(TODAY);
+  });
+
+  it('accepts a start date up to 6 days ago, so recent days can be backfilled', async () => {
+    const agent = await loggedInAgent();
+    const created = await agent.post(`/api/habits${q}`).send({ name: 'Meditate', type: 'build', startDate: daysAgo(6) });
+    expect(created.status).toBe(201);
+    const id = created.body.habit.id;
+
+    await agent.put(`/api/habits/${id}/entries/${daysAgo(1)}${q}`);
+    await agent.put(`/api/habits/${id}/entries/${TODAY}${q}`);
+    expect((await agent.get(`/api/habits/${id}${q}`)).body.habit.stats.currentStreak).toBe(2);
+  });
+
+  it('counts a backdated break habit from its start date', async () => {
+    const agent = await loggedInAgent();
+    const res = await agent.post(`/api/habits${q}`).send({ name: 'Smoking', type: 'break', startDate: daysAgo(4) });
+
+    expect(res.body.habit.stats.cleanStreak).toBe(5);
+  });
+
+  it.each([
+    ['7 days ago', () => daysAgo(7)],
+    ['in the future', () => addDays(TODAY, 1)],
+  ])('rejects a start date %s', async (_case, startDate) => {
+    const agent = await loggedInAgent();
+    const res = await agent.post(`/api/habits${q}`).send({ name: 'Read', type: 'build', startDate: startDate() });
 
     expect(res.status).toBe(422);
-    expect(res.body.error.code).toBe('INVALID_TODAY');
+    expect(res.body.error.code).toBe('DATE_OUT_OF_WINDOW');
+  });
+
+  it('requires today when creating a habit', async () => {
+    const agent = await loggedInAgent();
+    expect((await agent.post('/api/habits').send({ name: 'Read', type: 'build' })).status).toBe(400);
   });
 
   it('lists only my habits, oldest first, with stats', async () => {
