@@ -227,12 +227,12 @@ type HabitSummary = {
   id: number; name: string; description: string | null;
   type: 'build' | 'break'; startDate: IsoDate; createdAt: string;
   stats: BuildSummary | BreakSummary;
+  last7: { date: IsoDate; marked: boolean; editable: boolean }[];   // edit window; marked = completed / relapsed
 };
 type BuildSummary = { currentStreak: number; longestStreak: number; doneToday: boolean };
 type BreakSummary = { cleanStreak: number; longestCleanStreak: number; relapseCount: number; relapsedToday: boolean };
 
 type HabitDetail = HabitSummary & {
-  last7: { date: IsoDate; marked: boolean; editable: boolean }[];   // marked = completed / relapsed
   weekly: WeekRate[] | null;                                        // build only, 4 weeks, newest first
   goals: GoalWithProgress[];
 };

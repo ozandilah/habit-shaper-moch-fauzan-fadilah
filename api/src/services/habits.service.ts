@@ -42,6 +42,7 @@ function toSummary(habit: Habit, stats: HabitStats) {
     startDate: fromDbDate(habit.startDate),
     createdAt: habit.createdAt.toISOString(),
     stats: stats.summary,
+    last7: stats.last7,
   };
 }
 
@@ -67,7 +68,6 @@ export async function getHabitDetail(userId: number, habitId: number, today: Iso
   const stats = computeHabitStats(habit, today);
   return {
     ...toSummary(habit, stats),
-    last7: stats.last7,
     weekly: stats.weekly,
     goals: goals.map((goal) => toGoalWithProgress(goal, habit, stats)),
   };

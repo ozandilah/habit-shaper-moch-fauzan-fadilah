@@ -100,6 +100,9 @@ describe('creating and listing habits', () => {
     expect(res.body.habits.map((h: { name: string }) => h.name)).toEqual(['Read', 'Junk food']);
     expect(res.body.habits[0].stats).toEqual({ currentStreak: 3, longestStreak: 3, doneToday: false });
     expect(res.body.habits[1].stats.cleanStreak).toBe(4);
+    expect(res.body.habits[0].last7.map((d: { marked: boolean }) => d.marked)).toEqual([
+      false, false, false, true, true, true, false,
+    ]);
   });
 
   it('requires a valid today parameter', async () => {
