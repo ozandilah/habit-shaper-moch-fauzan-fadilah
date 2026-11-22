@@ -46,7 +46,7 @@ function toSummary(habit: Habit, stats: HabitStats) {
 }
 
 /** Loads a habit owned by `userId`, or throws 404 (also for other users' habits — FR-AUTH-7). */
-async function findOwnedHabit(userId: number, habitId: number) {
+export async function findOwnedHabit(userId: number, habitId: number) {
   const habit = await prisma.habit.findFirst({ where: { id: habitId, userId }, include: entryDates });
   if (!habit) throw notFound('Habit');
   return habit;

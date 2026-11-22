@@ -28,7 +28,7 @@ Target: everything done in one day.
   `feat(api): add email/password auth with jwt cookie`
 - [x] **T7** Habits routes: CRUD, `today` validation, entries PUT/DELETE with edit-window rules, summary + detail stats; integration tests incl. cross-user `404` and cascade.
   `feat(api): add habits and daily entries endpoints`
-- [ ] **T8** Goals routes: CRUD, `GOAL_TYPE_NOT_ALLOWED`, live progress; integration tests.
+- [x] **T8** Goals routes: CRUD, `GOAL_TYPE_NOT_ALLOWED`, live progress; integration tests.
   `feat(api): add goals endpoints with live progress`
 - [ ] **T9** Idempotent demo seed (`demo@example.com` / `password123`, ~30 days of history: 2 build habits, 2 break habits, 3 goals), `SEED_DEMO` flag; wire into container start.
   `feat(api): seed demo user on first boot`
