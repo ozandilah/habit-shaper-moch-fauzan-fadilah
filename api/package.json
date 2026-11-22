@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "start:container": "prisma migrate deploy && node dist/index.js"
+    "start:container": "prisma migrate deploy && node dist/seed.js && node dist/index.js",
+    "db:seed": "tsx src/seed.ts"
   },
   "license": "UNLICENSED",
   "type": "module",

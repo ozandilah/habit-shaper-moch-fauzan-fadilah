@@ -30,7 +30,7 @@ Target: everything done in one day.
   `feat(api): add habits and daily entries endpoints`
 - [x] **T8** Goals routes: CRUD, `GOAL_TYPE_NOT_ALLOWED`, live progress; integration tests.
   `feat(api): add goals endpoints with live progress`
-- [ ] **T9** Idempotent demo seed (`demo@example.com` / `password123`, ~30 days of history: 2 build habits, 2 break habits, 3 goals), `SEED_DEMO` flag; wire into container start.
+- [x] **T9** Idempotent demo seed (`demo@example.com` / `password123`, ~30 days of history: 2 build habits, 2 break habits, 3 goals), `SEED_DEMO` flag; wire into container start.
   `feat(api): seed demo user on first boot`
 
 ## Phase 3 — Web

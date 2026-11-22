@@ -58,7 +58,8 @@ api/
       goals.routes.ts
     services/             DB access + composing domain functions
       habitStats.ts       habit row → summary, last7, weekly, goal stats
-    seed.ts               idempotent demo seed
+    demoData.ts           deterministic demo user + 30 days of history (idempotent)
+    seed.ts               container entry: runs the demo seed unless SEED_DEMO=false
   test/
     unit/*.test.ts        unit tests for app wiring and config (no DB)
     domain/*.test.ts      unit tests for domain functions (no DB)
@@ -264,7 +265,7 @@ type GoalWithProgress = {
 | Service | Image | Notes |
 | --- | --- | --- |
 | `db` | `mysql:8.4` | Volume `db-data`; `db/init/01-create-test-database.sh` creates `${MYSQL_DATABASE}_test` on first boot; healthcheck `mysqladmin ping` over TCP. Port not published. |
-| `api` | built from `api/` (single stage, Node 22 slim + openssl; keeps dev deps so tests run in the container) | `depends_on: db (service_healthy)`; command `npm run start:container` = `prisma migrate deploy && node dist/seed.js && node dist/index.js` (seed added in T9). Gets `DATABASE_URL` and `TEST_DATABASE_URL`. |
+| `api` | built from `api/` (single stage, Node 22 slim + openssl; keeps dev deps so tests run in the container) | `depends_on: db (service_healthy)`; command `npm run start:container` = `prisma migrate deploy && node dist/seed.js && node dist/index.js`. Gets `DATABASE_URL` and `TEST_DATABASE_URL`. |
 | `web` | built from `web/` (node build stage → `nginx:alpine`) | Publishes `${WEB_PORT:-8080}:80`; proxies `/api/` to `api:3000`; SPA fallback to `index.html`. |
 
 Environment variables (all have development defaults in `compose.yml`, so `.env` is optional):
