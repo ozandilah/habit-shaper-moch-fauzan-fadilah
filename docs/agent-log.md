@@ -55,3 +55,66 @@ the client's today at creation.
 Also saved an agent memory: converse in Indonesian, write all repo artifacts in English.
 
 **Next**: Plan task T1 — scaffold the API.
+
+---
+
+## Session 2 — 2026-11-22 — Implementation (plan tasks T1–T15)
+
+**Agent**: Claude Code (Claude Opus 5.5).
+
+**Goal**: Build the whole app in one day by working through `docs/plan.md` in order, one
+commit per task.
+
+**Key prompts** (translated from Indonesian)
+
+> Before we go further — what is this project, according to the brief?
+
+> OK, clear. Let's continue.
+
+After the plain-language summary of the brief, the developer asked the agent to carry on, and it
+worked through T1–T15 on its own, committing after each task.
+
+**How the agent worked**
+
+- **Verify, then commit.** Each task ended with a check before its commit: typecheck + tests,
+  `docker compose up` and `curl` for the stack, a migration run against a throwaway MySQL 8.4
+  container, and headless-Chrome screenshots (desktop and mobile) for each UI page, also
+  clicking through toggles, goal create/edit/delete and server-side validation messages.
+- **Test-first domain logic.** The streak / weekly-rate / clean-streak / goal-progress rules
+  were committed as failing tests (`test(api): …`) before the implementation (`feat(api): …`).
+  All 59 domain tests passed on the first implementation run.
+- **Docs kept in sync.** When the code diverged from `design.md` (library choices, file layout,
+  function signatures), the same commit updated the docs.
+- **Fresh-clone verification.** T15 cloned the repo into a scratch directory, started it with
+  `docker compose up --build` on another port, ran the unit (67) and integration (42) suites and
+  an HTTP walk-through of every acceptance criterion. That script is kept as
+  `scripts/acceptance.mjs`.
+
+**Decisions made during implementation**
+
+| Decision | Reason |
+| --- | --- |
+| `bcryptjs` instead of `bcrypt` | Pure JS: no native build in the Docker image. |
+| Prisma 6, not 7 | Prisma 7 changes configuration (`prisma.config.ts`, driver adapters); 6 keeps `migrate deploy` on boot simple. |
+| Initial migration generated with `prisma migrate diff` | No database needed to author it; then verified against real MySQL. |
+| Single-stage API image with dev dependencies | So `docker compose run --rm api npm test` works with Docker only. |
+| Integration tests use a separate `<db>_test` database created by a MySQL init script; global setup refuses any database not ending in `_test` | Tests can never wipe app data. |
+| Login compares against a dummy hash for unknown emails | Both failure paths take similar time, so login timing doesn't reveal which emails exist. |
+| Strict PATCH schemas | Sending `type` / `startDate` / `targetType` / `habitId` returns `400` instead of being silently ignored, so the immutability rules are visible. |
+| React 19 / React Router 7 / Vite 8 | Versions the Vite template installed; docs updated from "React 18". |
+
+**Corrections and issues found**
+
+- `erasableSyntaxOnly` in the Vite TS config rejected constructor parameter properties in
+  `ApiError`; rewritten with explicit fields.
+- A label built with chained `.replace()` calls in the weekly-rate row was simplified before commit.
+- **Requirements bug found during verification:** acceptance criterion 3 asked to mark *yesterday*
+  on a habit created *today*, which DR-4 forbids (no entries before the start date). The criterion
+  was rewritten (`docs: fix acceptance criterion…`); the behaviour was kept. Consequence worth
+  knowing: a brand-new habit cannot be backfilled.
+
+**Output**: working app (`docker compose up --build` → http://localhost:8080, demo user
+seeded), 67 unit tests, 42 API integration tests, end-to-end acceptance script, README.
+
+**Next**: push to the private GitHub repository `habit-shaper-moch-fauzan-fadilah` and invite the
+reviewer (done by the developer).

@@ -50,7 +50,7 @@ Target: everything done in one day.
   `docs: write readme with setup instructions`
 - [x] **T15** Fresh-clone verification: `docker compose down -v && docker compose up --build`, walk through acceptance criteria in `requirements.md` §6, fix anything found.
   `fix: ...` as needed
-- [ ] **T16** Final agent-log entry; invite the reviewer as a collaborator on the private repo.
+- [x] **T16** Final agent-log entry. Remaining for the developer: push to the private repo and invite the reviewer as a collaborator.
   `docs: update agent log`
 
 ## Cut list (if time runs short, drop in this order)
