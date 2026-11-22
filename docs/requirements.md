@@ -112,7 +112,7 @@ reminders/notifications, habit archiving, custom cadences, goal deadlines, persi
 
 1. `docker compose up` on a clean machine → app reachable at `http://localhost:8080`, migrations applied, demo user present.
 2. Register → land on an empty dashboard. Log out → log back in → same data.
-3. Create build habit "Meditate", mark today done → streak 1; mark yesterday too → streak 2; unmark today → streak still 1 (pending today).
+3. On the demo habit "Read 20 pages" (streak 2, today pending), mark today done → streak 3; unmark today → streak 2 again (pending today does not break it). A new build habit "Meditate" marked done today → streak 1; marking yesterday is rejected (`422`, before its start date).
 4. Weekly rate for the current week shows done/missed counts per FR-BLD-4.
 5. Create break habit "Smoking" → Day 1. Log relapse today → Day 0. Delete the relapse → Day 1.
 6. Create goal "30 clean days" (streak, 30) on "Smoking" → `1/30 days`, not achieved. Creating a `weekly` goal on it is rejected.
