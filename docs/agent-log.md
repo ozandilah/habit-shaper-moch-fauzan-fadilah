@@ -7,7 +7,8 @@ goal, key prompts, decisions and corrections. Newest last.
 
 ## Session 1 — 2026-11-22 — Requirements grilling and planning
 
-**Agent**: Claude Code (Claude Opus 5.5), using the `grilling` skill.
+**Agent**: Claude Code (Claude Opus 5.5), using the `grilling` skill from the `mattpocock-skills`
+plugin (v1.3.1).
 
 **Goal**: Resolve the ambiguities in the coding-test brief before writing any code, then produce
 the planning documents.
@@ -259,3 +260,17 @@ horizontal scroll at 390px; all 16 UI interaction checks pass. The checks now ma
 the wider mono font, so each part now stays on one line and wraps as a whole. The goals page
 numbered sections by group rather than by rendered section ("02" with no "01"), so it now
 numbers only the sections it renders.
+
+## Session 8 — Documenting the tooling
+
+**Goal**: make the agent setup reproducible for reviewers.
+
+**Decisions**
+- The skills plugin is referenced, not copied. It is third-party code installed per machine, and
+  vendoring it would mix someone else's files into the submission. `.claude/settings.json`
+  enables `mattpocock-skills@claude-plugins-official`, and the README names it with its version.
+- The browser script used throughout the UI sessions moved from the agent's scratch space into
+  `scripts/ui-interactions.mjs`, with a configurable base URL and Chrome path. It exits non-zero on
+  any failed check or page error.
+
+**Verification**: the committed script passes all 16 checks against a local stack.

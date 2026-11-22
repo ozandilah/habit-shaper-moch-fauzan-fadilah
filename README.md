@@ -132,3 +132,15 @@ This project was built with a coding agent (Claude Code). The process is part of
 
 The Git history follows the plan task by task (Conventional Commits). The domain logic was
 written test-first.
+
+### Tooling
+
+- **Agent**: Claude Code with Claude Opus 5.5.
+- **Skills**: the [`mattpocock-skills`](https://github.com/mattpocock/skills) plugin (v1.3.1,
+  MIT) from the official Claude Code plugin marketplace. Its `grilling` skill drove the
+  requirements session in `docs/agent-log.md` Session 1. The plugin is installed per machine,
+  not vendored here; [`.claude/settings.json`](.claude/settings.json) enables it, so Claude Code
+  offers to install it when the repository is opened.
+- **Checks beyond the test suites**: [`scripts/acceptance.mjs`](scripts/acceptance.mjs) walks the
+  acceptance criteria through the API; [`scripts/ui-interactions.mjs`](scripts/ui-interactions.mjs)
+  drives every UI interaction in headless Chrome (Puppeteer). Usage is in each file's header.
