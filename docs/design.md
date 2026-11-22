@@ -82,7 +82,7 @@ web/
 | Validation | Zod | Request schemas + inferred types in one place. |
 | Auth | `jsonwebtoken` + `bcrypt` + `cookie-parser` | Requirements FR-AUTH-1…7. |
 | Tests | Vitest + supertest | Fast unit tests; HTTP-level integration tests. |
-| Frontend | Vite + React 18 + TS, React Router, TanStack Query | Router for 5 pages; Query handles caching/invalidation after toggles. |
+| Frontend | Vite + React 19 + TS, React Router 7, TanStack Query 5 | Router for 5 pages; Query handles caching/invalidation after toggles. |
 | Styling | Plain CSS with a few CSS variables | "Lightweight, simple and clean". |
 
 Types are not shared between `api/` and `web/` (no shared package, by decision); the web app

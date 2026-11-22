@@ -16,7 +16,7 @@ If code and docs disagree, fix one of them in the same change — never leave th
 ## Stack
 
 - `api/` — Node 22, TypeScript, Express 5, Prisma 6 (MySQL 8.4), Zod, Vitest + supertest
-- `web/` — Vite, React 18, TypeScript, React Router, TanStack Query, plain CSS
+- `web/` — Vite, React 19, TypeScript, React Router 7, TanStack Query 5, plain CSS
 - `compose.yml` — `db`, `api`, `web` (nginx proxies `/api` to the api). No shared package between api and web.
 
 ## Commands (from the repo root)

@@ -15,7 +15,7 @@ Target: everything done in one day.
   `chore(api): scaffold express typescript service`
 - [x] **T2** Prisma schema (users, habits, habit_entries, goals) + initial migration.
   `feat(api): add prisma schema and initial migration`
-- [ ] **T3** Scaffold `web/`: Vite + React + TS, router with placeholder pages, `styles.css`.
+- [x] **T3** Scaffold `web/`: Vite + React + TS, router with placeholder pages, `styles.css`.
   `chore(web): scaffold vite react app`
 - [ ] **T4** `compose.yml`, `api/Dockerfile`, `web/Dockerfile` + `nginx.conf`, `db/init/` test DB SQL, `.env.example`. Verify: `docker compose up` → `http://localhost:8080` shows the SPA and `/api/health` is `ok`, migrations applied.
   `build: add docker compose stack with auto migrations`
