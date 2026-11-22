@@ -41,7 +41,7 @@ Target: everything done in one day.
   `feat(web): add habits dashboard`
 - [x] **T12** Habit detail: edit/delete, last-7-days toggles, streak stats, weekly rates (build), goals list.
   `feat(web): add habit detail page`
-- [ ] **T13** Goals page: list with progress bars, create/edit/delete.
+- [x] **T13** Goals page: list with progress bars, create/edit/delete.
   `feat(web): add goals page`
 
 ## Phase 4 — Delivery
