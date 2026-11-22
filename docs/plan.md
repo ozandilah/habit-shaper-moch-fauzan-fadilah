@@ -46,7 +46,7 @@ Target: everything done in one day.
 
 ## Phase 4 — Delivery
 
-- [ ] **T14** README: overview, prerequisites, exact commands (`docker compose up`, tests, reset with `docker compose down -v`), env variables, demo credentials, project structure, link to docs.
+- [x] **T14** README: overview, prerequisites, exact commands (`docker compose up`, tests, reset with `docker compose down -v`), env variables, demo credentials, project structure, link to docs.
   `docs: write readme with setup instructions`
 - [ ] **T15** Fresh-clone verification: `docker compose down -v && docker compose up --build`, walk through acceptance criteria in `requirements.md` §6, fix anything found.
   `fix: ...` as needed
