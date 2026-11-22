@@ -235,3 +235,27 @@ without affecting the other sites it hosts.
 **Verification**: `/api/health` ok; HTTPS verifies without `-k`; HTTP redirects to HTTPS; login
 sets an `HttpOnly; Secure; SameSite=Lax` cookie; headless Chrome logs in as the demo user with no
 page errors; the other sites on the host still respond as before.
+
+## Session 7 — "Ink" visual refresh
+
+**Goal**: a more professional, editorial look, using the developer's other product
+(asisten.edupiere.id) as the reference.
+
+**Decision**: borrow that product's skeleton but not its marketing layout, so the app still reads
+as a daily tool. Warm graph-paper background, the page column framed by two hairline rails, and
+full-width section rules with "+" marks where they cross the rails. Monospace uppercase labels,
+numbered sections (`01`, `02`), one italic serif word per headline (`AccentLast`), ink-black
+primary buttons, flat hairline cards. The gradient summary banner became a ruled stat table with
+corner brackets. The habit colours keep their meaning: orange = build, teal = break, rose =
+relapse. The login page shows the demo credentials for reviewers.
+
+**Fonts**: JetBrains Mono and Instrument Serif (italic only), bundled via Fontsource like Inter.
+
+**Verification**: build + lint; screenshots in light/EN and dark/ID on desktop and mobile; no
+horizontal scroll at 390px; all 16 UI interaction checks pass. The checks now match
+`textContent`, because status labels are uppercased with CSS.
+
+**Corrections**: Indonesian break-habit stats ("Hari ke-9 · Terbaik 12") wrapped mid-phrase in
+the wider mono font, so each part now stays on one line and wraps as a whole. The goals page
+numbered sections by group rather than by rendered section ("02" with no "01"), so it now
+numbers only the sections it renders.

@@ -71,6 +71,9 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
       <section className="section">
         <div className="section__header">
           <div>
+            <p className="section__index">
+              <b>{habit.type === 'build' ? '03' : '02'}</b>
+            </p>
             <h2>{t('detail.goalsTitle')}</h2>
             <p className="section__subtitle">{t('detail.goalsSubtitle')}</p>
           </div>
@@ -191,6 +194,9 @@ function LastSevenDays({ habit }: { habit: HabitDetail }) {
     <section className="section">
       <div className="section__header">
         <div>
+          <p className="section__index">
+            <b>01</b>
+          </p>
           <h2>{t('day.last7')}</h2>
           <p className="section__subtitle">{t(isBuild ? 'detail.last7HintBuild' : 'detail.last7HintBreak')}</p>
         </div>
@@ -242,6 +248,9 @@ function WeeklyChart({ weeks }: { weeks: WeekRate[] }) {
     <section className="section">
       <div className="section__header">
         <div>
+          <p className="section__index">
+            <b>02</b>
+          </p>
           <h2>{t('detail.weeklyTitle')}</h2>
           <p className="section__subtitle">{t('detail.weeklySubtitle')}</p>
         </div>

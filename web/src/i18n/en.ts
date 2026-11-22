@@ -24,6 +24,9 @@ export const en = {
   'common.today': 'Today',
   'common.yesterday': 'Yesterday',
 
+  'auth.pitchEyebrow': 'Habit tracker',
+  'auth.previewBar': 'Habits / today',
+  'auth.demoHint': 'Just looking around? Use the demo account:',
   'auth.pitchTitle': 'Small daily wins, big change.',
   'auth.pitchText': "Build the habits you want and break the ones you don't — one day at a time.",
   'auth.featureStreaksTitle': 'Streaks that motivate',

@@ -19,7 +19,7 @@ function TopBar() {
 
   return (
     <header className="topbar">
-      <div className="topbar__inner">
+      <div className="topbar__inner cross">
         <NavLink to="/" className="topbar__brand" aria-label={t('nav.home')}>
           <Logo />
         </NavLink>

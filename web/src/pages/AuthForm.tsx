@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { AccentLast } from '../components/AccentLast.tsx';
 import { ErrorMessage, useFieldError } from '../components/ErrorMessage.tsx';
 import { Icon, type IconName } from '../components/Icon.tsx';
 import { Logo } from '../components/Logo.tsx';
@@ -15,6 +16,8 @@ interface Props {
   autoCompletePassword: 'current-password' | 'new-password';
   onSubmit: (email: string, password: string) => Promise<void>;
   footer: ReactNode;
+  /** Extra content under the form, e.g. the demo account hint on the login page. */
+  aside?: ReactNode;
 }
 
 const FEATURES: { icon: IconName; title: MessageKey; text: MessageKey }[] = [
@@ -24,7 +27,7 @@ const FEATURES: { icon: IconName; title: MessageKey; text: MessageKey }[] = [
 ];
 
 /** Split-screen auth layout: brand story on the left, email + password form on the right. */
-export function AuthForm({ title, subtitle, submitLabel, passwordHint, autoCompletePassword, onSubmit, footer }: Props) {
+export function AuthForm({ title, subtitle, submitLabel, passwordHint, autoCompletePassword, onSubmit, footer, aside }: Props) {
   const { t, locale } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,14 +57,17 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, autoCompl
       <aside className="auth__brand">
         <Logo />
         <div className="auth__pitch">
-          <h1>{t('auth.pitchTitle')}</h1>
+          <p className="eyebrow">{t('auth.pitchEyebrow')}</p>
+          <h1>
+            <AccentLast text={t('auth.pitchTitle')} />
+          </h1>
           <p>{t('auth.pitchText')}</p>
         </div>
         <ul className="auth__features">
-          {FEATURES.map((feature) => (
+          {FEATURES.map((feature, index) => (
             <li key={feature.title}>
               <span className="auth__feature-icon">
-                <Icon name={feature.icon} />
+                <Icon name={feature.icon} size={15} /> {String(index + 1).padStart(2, '0')}
               </span>
               <span>
                 <strong>{t(feature.title)}</strong>
@@ -70,7 +76,11 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, autoCompl
             </li>
           ))}
         </ul>
-        <div className="auth__preview" aria-hidden="true">
+        <div className="auth__preview brackets" aria-hidden="true">
+          <div className="auth__preview-bar">
+            <span>{t('auth.previewBar')}</span>
+            <span>{t('common.today')}</span>
+          </div>
           <div className="auth__preview-row">
             <span className="auth__preview-icon">
               <Icon name="flame" />
@@ -139,6 +149,7 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, autoCompl
               {submitting ? t('auth.wait') : submitLabel}
             </button>
           </form>
+          {aside}
           <p className="auth__footer">{footer}</p>
         </div>
       </section>

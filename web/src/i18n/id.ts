@@ -26,6 +26,9 @@ export const id: Record<MessageKey, string> = {
   'common.today': 'Hari ini',
   'common.yesterday': 'Kemarin',
 
+  'auth.pitchEyebrow': 'Pelacak kebiasaan',
+  'auth.previewBar': 'Kebiasaan / hari ini',
+  'auth.demoHint': 'Cuma ingin melihat-lihat? Pakai akun demo:',
   'auth.pitchTitle': 'Langkah kecil tiap hari, perubahan besar.',
   'auth.pitchText': 'Bangun kebiasaan yang kamu mau dan hentikan yang tidak — satu hari setiap kali.',
   'auth.featureStreaksTitle': 'Streak yang memotivasi',

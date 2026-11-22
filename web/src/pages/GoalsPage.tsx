@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AccentLast } from '../components/AccentLast.tsx';
 import { ErrorMessage } from '../components/ErrorMessage.tsx';
 import { GoalCard } from '../components/GoalCard.tsx';
 import { GoalForm } from '../components/GoalForm.tsx';
@@ -23,7 +24,9 @@ export function GoalsPage() {
       <div className="page-header">
         <div>
           <p className="eyebrow">{t('goals.eyebrow')}</p>
-          <h1>{t('goals.title')}</h1>
+          <h1>
+            <AccentLast text={t('goals.title')} />
+          </h1>
         </div>
         <button className="button button--primary" type="button" onClick={() => setCreating(true)} disabled={!habits.data}>
           <Icon name="plus" size={16} strokeWidth={2.5} /> {t('goals.new')}
@@ -34,9 +37,9 @@ export function GoalsPage() {
       <ErrorMessage error={goals.error ?? habits.error} />
 
       {goals.data && total > 0 ? (
-        <section className="summary summary--compact" aria-label={t('goals.summaryLabel')}>
+        <section className="summary summary--compact brackets" aria-label={t('goals.summaryLabel')}>
           <div className="summary__today">
-            <ProgressRing value={done.length} max={total} size={76} stroke={8} tone="light" label={t('goals.summaryKicker')}>
+            <ProgressRing value={done.length} max={total} size={76} stroke={7} tone="primary" label={t('goals.summaryKicker')}>
               <strong>
                 {done.length}/{total}
               </strong>
@@ -69,11 +72,17 @@ export function GoalsPage() {
       {[
         { key: 'goals.inProgress' as const, items: inProgress },
         { key: 'goals.achieved' as const, items: done },
-      ].map((group) =>
-        group.items.length > 0 ? (
+      ]
+        .filter((group) => group.items.length > 0)
+        .map((group, index) => (
           <section key={group.key} className="section">
             <div className="section__header">
-              <h2>{t(group.key)}</h2>
+              <div>
+                <p className="section__index">
+                  <b>{String(index + 1).padStart(2, '0')}</b>
+                </p>
+                <h2>{t(group.key)}</h2>
+              </div>
             </div>
             <div className="goal-grid">
               {group.items.map((goal) => (
@@ -81,8 +90,7 @@ export function GoalsPage() {
               ))}
             </div>
           </section>
-        ) : null,
-      )}
+        ))}
 
       {creating && habits.data ? (
         <Modal title={t('goalForm.newTitle')} onClose={() => setCreating(false)}>

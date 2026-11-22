@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { HabitSummary, HabitType } from '../api/types.ts';
+import { AccentLast } from '../components/AccentLast.tsx';
 import { ErrorMessage } from '../components/ErrorMessage.tsx';
 import { HabitCard } from '../components/HabitCard.tsx';
 import { Icon, type IconName } from '../components/Icon.tsx';
@@ -11,9 +12,9 @@ import type { MessageKey } from '../i18n/en.ts';
 import { useI18n } from '../i18n/I18nProvider.tsx';
 import { localToday, longDate } from '../lib/date.ts';
 
-const SECTIONS: { type: HabitType; title: MessageKey; subtitle: MessageKey; empty: MessageKey }[] = [
-  { type: 'build', title: 'dashboard.buildTitle', subtitle: 'dashboard.buildSubtitle', empty: 'dashboard.buildEmpty' },
-  { type: 'break', title: 'dashboard.breakTitle', subtitle: 'dashboard.breakSubtitle', empty: 'dashboard.breakEmpty' },
+const SECTIONS: { type: HabitType; label: MessageKey; title: MessageKey; subtitle: MessageKey; empty: MessageKey }[] = [
+  { type: 'build', label: 'detail.building', title: 'dashboard.buildTitle', subtitle: 'dashboard.buildSubtitle', empty: 'dashboard.buildEmpty' },
+  { type: 'break', label: 'detail.breaking', title: 'dashboard.breakTitle', subtitle: 'dashboard.breakSubtitle', empty: 'dashboard.breakEmpty' },
 ];
 
 function greetingKey(now = new Date()): MessageKey {
@@ -35,7 +36,9 @@ export function DashboardPage() {
       <div className="page-header">
         <div>
           <p className="eyebrow">{longDate(localToday(), locale)}</p>
-          <h1>{t(greetingKey())} 👋</h1>
+          <h1>
+            <AccentLast text={t(greetingKey())} />
+          </h1>
         </div>
         <button className="button button--primary" type="button" onClick={() => setCreating('build')}>
           <Icon name="plus" size={16} strokeWidth={2.5} /> {t('dashboard.newHabit')}
@@ -55,12 +58,15 @@ export function DashboardPage() {
               goalsAchieved={goals.data?.filter((g) => g.progress.achieved).length}
               goalsTotal={goals.data?.length}
             />
-            {SECTIONS.map((section) => {
+            {SECTIONS.map((section, index) => {
               const items = habits.data.filter((habit) => habit.type === section.type);
               return (
                 <section key={section.type} className="section">
                   <div className="section__header">
                     <div>
+                      <p className="section__index">
+                        <b>{String(index + 1).padStart(2, '0')}</b> {t(section.label)}
+                      </p>
                       <h2>{t(section.title)}</h2>
                       <p className="section__subtitle">{t(section.subtitle)}</p>
                     </div>
@@ -113,9 +119,9 @@ function Summary({ habits, goalsAchieved, goalsTotal }: { habits: HabitSummary[]
         : t('dashboard.summaryLeft', { count: left });
 
   return (
-    <section className="summary" aria-label={t('dashboard.summaryLabel')}>
+    <section className="summary brackets" aria-label={t('dashboard.summaryLabel')}>
       <div className="summary__today">
-        <ProgressRing value={doneToday} max={build.length} size={92} stroke={9} tone="light" label={t('dashboard.summaryRing')}>
+        <ProgressRing value={doneToday} max={build.length} size={88} stroke={8} tone="primary" label={t('dashboard.summaryRing')}>
           <strong>{build.length ? `${doneToday}/${build.length}` : '—'}</strong>
         </ProgressRing>
         <div>
@@ -124,13 +130,14 @@ function Summary({ habits, goalsAchieved, goalsTotal }: { habits: HabitSummary[]
         </div>
       </div>
       <div className="summary__stats">
-        <SummaryStat icon="flame" label={t('dashboard.statBestStreak')} value={t('common.daysShort', { count: bestStreak })} />
+        <SummaryStat tone="flame" icon="flame" label={t('dashboard.statBestStreak')} value={t('common.daysShort', { count: bestStreak })} />
         <SummaryStat
           icon="shield"
           label={t('dashboard.statCleanRun')}
           value={breaking.length ? t('common.daysShort', { count: bestClean }) : '—'}
         />
         <SummaryStat
+          tone="gold"
           icon="trophy"
           label={t('dashboard.statGoals')}
           value={goalsTotal === undefined ? '…' : goalsTotal === 0 ? '—' : `${goalsAchieved}/${goalsTotal}`}
@@ -140,14 +147,13 @@ function Summary({ habits, goalsAchieved, goalsTotal }: { habits: HabitSummary[]
   );
 }
 
-function SummaryStat({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+function SummaryStat({ icon, label, value, tone }: { icon: IconName; label: string; value: string; tone?: 'flame' | 'gold' }) {
   return (
-    <div className="summary-stat">
-      <span className="summary-stat__icon">
-        <Icon name={icon} size={18} />
+    <div className={tone ? `summary-stat summary-stat--${tone}` : 'summary-stat'}>
+      <span className="summary-stat__label">
+        <Icon name={icon} size={13} /> {label}
       </span>
       <span className="summary-stat__value">{value}</span>
-      <span className="summary-stat__label">{label}</span>
     </div>
   );
 }

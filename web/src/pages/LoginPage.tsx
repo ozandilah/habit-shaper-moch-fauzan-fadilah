@@ -20,6 +20,11 @@ export function LoginPage() {
         await login(email, password);
         navigate(from, { replace: true });
       }}
+      aside={
+        <p className="auth__demo">
+          {t('auth.demoHint')} <b>demo@example.com</b> / <b>password123</b>
+        </p>
+      }
       footer={
         <>
           {t('auth.loginFooter')} <Link to="/register">{t('auth.loginFooterLink')}</Link>
