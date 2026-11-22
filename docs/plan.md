@@ -11,7 +11,7 @@ Target: everything done in one day.
 
 ## Phase 1 — Skeleton that boots
 
-- [ ] **T1** Scaffold `api/`: TypeScript, Express 5, `GET /api/health`, `app.ts`/`index.ts` split, Vitest configured, `config.ts` env parsing.
+- [x] **T1** Scaffold `api/`: TypeScript, Express 5, `GET /api/health`, `app.ts`/`index.ts` split, Vitest configured, `config.ts` env parsing.
   `chore(api): scaffold express typescript service`
 - [ ] **T2** Prisma schema (users, habits, habit_entries, goals) + initial migration.
   `feat(api): add prisma schema and initial migration`

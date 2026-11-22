@@ -58,7 +58,8 @@ api/
     services/             DB access + composing domain functions
     seed.ts               idempotent demo seed
   test/
-    domain/*.test.ts      unit tests (no DB)
+    unit/*.test.ts        unit tests for app wiring and config (no DB)
+    domain/*.test.ts      unit tests for domain functions (no DB)
     api/*.test.ts         integration tests (supertest + test DB)
 web/
   Dockerfile              multi-stage: vite build → nginx
@@ -278,5 +279,5 @@ Environment variables (all have development defaults in `compose.yml`, so `.env`
 - `api/test/domain`: unit tests for every function in §3, including edge cases (empty history, today pending, relapse today, start date mid-week, gaps, week boundaries, month/year boundaries).
 - `api/test/api`: integration tests against `habit_shaper_test`: auth flow, `401` without a cookie, cross-user `404`, edit-window `422`, `weekly` goal on a break habit `400`, cascade delete.
 - Commands (from the repo root):
-  - `docker compose run --rm api npm test` — unit tests
+  - `docker compose run --rm api npm test` — unit tests (`test/unit` + `test/domain`)
   - `docker compose run --rm api npm run test:integration` — integration tests (needs `db`)
