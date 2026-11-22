@@ -26,7 +26,8 @@ export const useGoals = () => useQuery({ queryKey: keys.goals(), queryFn: goalsA
 export function useCreateHabit() {
   const invalidate = useInvalidateAll();
   return useMutation({
-    mutationFn: (input: { name: string; description?: string; type: HabitType }) => habitsApi.create(input),
+    mutationFn: (input: { name: string; description?: string; type: HabitType; startDate?: IsoDate }) =>
+      habitsApi.create(input),
     onSuccess: invalidate,
   });
 }

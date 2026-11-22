@@ -608,3 +608,7 @@ a {
   margin: 0.25rem 0 0;
   font-size: 0.925rem;
 }
+
+.field--narrow-select select {
+  max-width: 16rem;
+}

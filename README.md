@@ -102,12 +102,13 @@ compose.yml   the whole stack
 
 - **Dates** are the user's local calendar dates (`YYYY-MM-DD`), sent by the browser. The server
   stores them as MySQL `DATE` and never uses its own timezone.
-- Entries can be added or removed for **today and the previous 6 days**, never before the habit
-  was created and never in the future.
+- Entries can be added or removed for **today and the previous 6 days**, never before the habit's
+  start date and never in the future. A new habit can start up to 6 days back, so recent days can
+  be filled in.
+- A **break habit** counts its start date as day 1.
 - A **build streak** is not broken by a today that isn't done yet; it counts back from yesterday.
 - **Weekly completion** uses Monday–Sunday weeks; today only counts once it's done.
-- A **break habit** starts at day 1 on the day it is created. A relapse on day D makes D unclean
-  and the next day is day 1 again.
+- A relapse on day D makes D unclean and the next day is day 1 again.
 
 See [`docs/requirements.md`](docs/requirements.md) for the full rules and
 [`docs/design.md`](docs/design.md) for the data model and API contract.

@@ -30,3 +30,19 @@ export function addDaysLabel(date: IsoDate, days: number): string {
   local.setDate(local.getDate() + days);
   return local.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+
+/** Today and the `count - 1` days before it, newest first. */
+export function recentDays(count: number, now: Date = new Date()): IsoDate[] {
+  return Array.from({ length: count }, (_, i) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    return localToday(day);
+  });
+}
+
+/** "Today", "Yesterday", or e.g. "Mon, Nov 17". */
+export function relativeDayLabel(date: IsoDate, now: Date = new Date()): string {
+  const [today, yesterday] = recentDays(2, now);
+  if (date === today) return 'Today';
+  if (date === yesterday) return 'Yesterday';
+  return `${weekdayShort(date)}, ${monthDay(date)}`;
+}

@@ -16,8 +16,9 @@ export const authApi = {
 export const habitsApi = {
   list: () => request<{ habits: HabitSummary[] }>('GET', withToday('/habits')).then((r) => r.habits),
   get: (id: number) => request<{ habit: HabitDetail }>('GET', withToday(`/habits/${id}`)).then((r) => r.habit),
-  create: (input: { name: string; description?: string; type: HabitType }) =>
-    request<{ habit: HabitSummary }>('POST', '/habits', { ...input, startDate: localToday() }).then((r) => r.habit),
+  /** `startDate` defaults to today on the server; it may be up to 6 days back. */
+  create: (input: { name: string; description?: string; type: HabitType; startDate?: IsoDate }) =>
+    request<{ habit: HabitSummary }>('POST', withToday('/habits'), input).then((r) => r.habit),
   update: (id: number, input: { name?: string; description?: string | null }) =>
     request<{ habit: HabitSummary }>('PATCH', withToday(`/habits/${id}`), input).then((r) => r.habit),
   remove: (id: number) => request<void>('DELETE', `/habits/${id}`),
