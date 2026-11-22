@@ -3,6 +3,9 @@
 A lightweight web app for building good habits and breaking bad ones, with daily tracking,
 streaks and goals. Built for the Datasaur engineering coding test.
 
+**Live demo**: <https://habit.edupiere.id> — sign in with `demo@example.com` / `password123`,
+or register your own account. Deployment notes: [docs/deployment.md](docs/deployment.md).
+
 - **Build habits** (meditate, exercise, read…): mark each day done, track your current and
   longest streak, and see a weekly completion rate with missed days for the last 4 weeks.
 - **Break habits** (smoking, junk food, doomscrolling…): track your clean streak (day 1,

@@ -215,3 +215,23 @@ wrapped in the narrow mobile day tile → the tile shows the weekday on small sc
 **Verification**: typecheck + build; screenshots in light/dark × EN/ID on desktop and mobile;
 the UI interaction script grew to 16 checks (language switch, theme toggle, persistence after
 reload); Indonesian translation of server validation messages checked separately.
+
+## Session 6 — Public demo deployment
+
+**Goal**: let reviewers try the app live at `habit.edupiere.id` on the developer's existing VPS
+without affecting the other sites it hosts.
+
+**Decisions**
+- `compose.prod.yml` override: `web` published on `127.0.0.1:8081` only (the host nginx is the
+  only way in), secrets required (`${VAR:?}`), `COOKIE_SECURE=true`. Own compose project,
+  network and volume.
+- `deploy/nginx-habit.conf`: one new vhost following the host's existing pattern; TLS via
+  `certbot --nginx`. The domain already has a wildcard `A` record, but no wildcard certificate,
+  so the subdomain needs its own certificate.
+- Code shipped with `git archive` over SSH (no GitHub credentials on the server); secrets were
+  generated on the server with `openssl rand` and never left it.
+- No nightly reset of the demo data: the developer may use the instance personally.
+
+**Verification**: `/api/health` ok; HTTPS verifies without `-k`; HTTP redirects to HTTPS; login
+sets an `HttpOnly; Secure; SameSite=Lax` cookie; headless Chrome logs in as the demo user with no
+page errors; the other sites on the host still respond as before.
