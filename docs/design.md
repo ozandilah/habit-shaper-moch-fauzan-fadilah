@@ -80,7 +80,7 @@ web/
 | API framework | Express 5 | Familiar, minimal; v5 forwards async errors to the error handler. |
 | ORM / migrations | Prisma 6 | Type-safe client; `prisma migrate deploy` runs cleanly at container start. |
 | Validation | Zod | Request schemas + inferred types in one place. |
-| Auth | `jsonwebtoken` + `bcrypt` + `cookie-parser` | Requirements FR-AUTH-1…7. |
+| Auth | `jsonwebtoken` + `bcryptjs` + `cookie-parser` | Requirements FR-AUTH-1…7. `bcryptjs` is pure JS, so no native build in the image. |
 | Tests | Vitest + supertest | Fast unit tests; HTTP-level integration tests. |
 | Frontend | Vite + React 19 + TS, React Router 7, TanStack Query 5 | Router for 5 pages; Query handles caching/invalidation after toggles. |
 | Styling | Plain CSS with a few CSS variables | "Lightweight, simple and clean". |
@@ -253,7 +253,7 @@ type GoalWithProgress = {
 
 ## 5. Auth flow
 
-- Register/login: validate → bcrypt (cost 10) → sign JWT `{ sub: userId }` with `JWT_SECRET`, 7-day expiry → set cookie `token` (`httpOnly`, `SameSite=Lax`, `Secure` when `COOKIE_SECURE=true`, `path=/`, `maxAge` 7 days).
+- Register/login: validate → bcrypt via `bcryptjs` (cost 10; unknown emails are compared against a dummy hash so both failure paths take similar time) → sign JWT `{ sub: userId }` with `JWT_SECRET`, 7-day expiry → set cookie `token` (`httpOnly`, `SameSite=Lax`, `Secure` when `COOKIE_SECURE=true`, `path=/`, `maxAge` 7 days).
 - `requireAuth` middleware verifies the cookie and sets `req.userId`; every service query filters by it.
 - The SPA calls `GET /api/auth/me` on load to decide between the app and the login page.
 
@@ -282,7 +282,7 @@ Environment variables (all have development defaults in `compose.yml`, so `.env`
 ## 7. Testing
 
 - `api/test/domain`: unit tests for every function in §3, including edge cases (empty history, today pending, relapse today, start date mid-week, gaps, week boundaries, month/year boundaries).
-- `api/test/api`: integration tests against `habit_shaper_test`: auth flow, `401` without a cookie, cross-user `404`, edit-window `422`, `weekly` goal on a break habit `400`, cascade delete.
+- `api/test/api`: integration tests (`vitest.integration.config.ts`) against `habit_shaper_test`; a global setup applies migrations and refuses any database not ending in `_test`; each test starts from an empty database: auth flow, `401` without a cookie, cross-user `404`, edit-window `422`, `weekly` goal on a break habit `400`, cascade delete.
 - Commands (from the repo root):
   - `docker compose run --rm api npm test` — unit tests (`test/unit` + `test/domain`)
   - `docker compose run --rm api npm run test:integration` — integration tests (needs `db`)

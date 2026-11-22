@@ -24,7 +24,7 @@ Target: everything done in one day.
 
 - [x] **T5** Domain date helpers + build/break stats + goal progress as pure functions, test-first.
   `test(api): ...` / `feat(api): add streak, weekly rate and goal progress logic`
-- [ ] **T6** Error handling (`AppError`, error shape), zod validation helper, auth routes (register/login/logout/me), `requireAuth` middleware, integration tests.
+- [x] **T6** Error handling (`AppError`, error shape), zod validation helper, auth routes (register/login/logout/me), `requireAuth` middleware, integration tests.
   `feat(api): add email/password auth with jwt cookie`
 - [ ] **T7** Habits routes: CRUD, `today` validation, entries PUT/DELETE with edit-window rules, summary + detail stats; integration tests incl. cross-user `404` and cascade.
   `feat(api): add habits and daily entries endpoints`
