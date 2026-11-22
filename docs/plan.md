@@ -48,7 +48,7 @@ Target: everything done in one day.
 
 - [x] **T14** README: overview, prerequisites, exact commands (`docker compose up`, tests, reset with `docker compose down -v`), env variables, demo credentials, project structure, link to docs.
   `docs: write readme with setup instructions`
-- [ ] **T15** Fresh-clone verification: `docker compose down -v && docker compose up --build`, walk through acceptance criteria in `requirements.md` §6, fix anything found.
+- [x] **T15** Fresh-clone verification: `docker compose down -v && docker compose up --build`, walk through acceptance criteria in `requirements.md` §6, fix anything found.
   `fix: ...` as needed
 - [ ] **T16** Final agent-log entry; invite the reviewer as a collaborator on the private repo.
   `docs: update agent log`

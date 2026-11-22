@@ -49,6 +49,7 @@ All commands run from the repository root.
 | Stop and **delete all data** (fresh start, re-seeds demo) | `docker compose down -v` |
 | Unit tests (domain logic, no database) | `docker compose run --rm api npm test` |
 | API integration tests (uses the `habit_shaper_test` database) | `docker compose run --rm api npm run test:integration` |
+| End-to-end acceptance check (stack must be running) | `docker compose run --rm -v ./scripts:/scripts api node /scripts/acceptance.mjs http://web` |
 
 The integration tests need the `db` service; `docker compose run` starts it automatically. They
 run against a separate `<MYSQL_DATABASE>_test` database created on the database's first boot, so
@@ -93,6 +94,7 @@ api/          Express + TypeScript API, Prisma schema and migrations, tests
 web/          React + Vite SPA, served by nginx
 db/init/      MySQL first-boot script (creates the test database)
 docs/         requirements, design, plan and agent log
+scripts/      end-to-end acceptance check
 compose.yml   the whole stack
 ```
 
