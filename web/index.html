@@ -7,6 +7,17 @@
     <meta name="theme-color" content="#0f766e" />
     <meta name="description" content="Build good habits and break bad ones with daily tracking, streaks and goals." />
     <title>Habit Shaper</title>
+    <script>
+      // Apply the saved or system colour theme before first paint to avoid a flash.
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem('habit-shaper.theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

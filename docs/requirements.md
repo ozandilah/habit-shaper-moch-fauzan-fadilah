@@ -84,7 +84,10 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
   - Buttons to create a habit.
 - **FR-UI-3** **Habit detail**: editable name/description, delete button, a row of the last 7 days (the edit window) where each day toggles completed/relapsed, current and longest (clean) streak, relapse count (break), weekly rates for 4 weeks (build), and the habit's goals.
 - **FR-UI-4** **Goals**: all goals with habit name, progress bar and achieved badge; create, edit and delete.
-- **FR-UI-5** Clean, modern design that stays lightweight: plain CSS design tokens (no UI framework), one brand colour (teal) with orange for build habits, teal for break habits and rose only for relapses and destructive actions; forms in modal dialogs; no dark mode; usable on mobile widths; respects reduced-motion.
+- **FR-UI-5** Clean, modern design that stays lightweight: plain CSS design tokens (no UI framework), one brand colour (teal) with orange for build habits, teal for break habits and rose only for relapses and destructive actions; forms in modal dialogs; usable on mobile widths; respects reduced-motion.
+- **FR-UI-6** **Language**: the whole UI is available in English and Indonesian, switched with an EN / ID control in the top bar (and on the login/register pages). The default follows the browser language; the choice is remembered on the device. Dates use the chosen locale; server error codes and validation messages are shown translated.
+- **FR-UI-7** **Dark mode**: a light/dark toggle next to the language switch. The default follows the operating system; the choice is remembered on the device and applied before first paint (no flash).
+- **FR-UI-8** **Start date picker**: when creating a habit, the start date ("Started" / "Stopped since") is picked on a month calendar. Only today and the 6 previous days are selectable, and the span from the chosen day to today is highlighted as one bar, like a project timeline.
 
 ## 3. Date handling rules
 
@@ -106,7 +109,8 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
 
 Password reset, email verification, rate limiting, OAuth, refresh tokens, per-user timezone,
 reminders/notifications, habit archiving, custom cadences, goal deadlines, persisted
-"achieved at" history, multi-month calendar view, dark mode, i18n, CI pipeline.
+"achieved at" history, a multi-month habit history calendar, languages other than English and
+Indonesian, CI pipeline.
 
 ## 6. Acceptance criteria (end-to-end)
 

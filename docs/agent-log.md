@@ -179,3 +179,39 @@ bottom-right, separated by a divider); a solid check ring instead of a dashed on
 detail header became a trash icon that only turns red on hover; section actions centred on their
 headings; modal actions moved into a footer bar. The 13-step UI interaction run was repeated
 after the change.
+
+---
+
+## Session 5 — 2026-11-22 — Logo, EN/ID, dark mode, calendar picker, detail header
+
+**Prompts** (translated): "The logo isn't pretty either; add English and Indonesian translation
+with a button at the top; add dark mode; why isn't the start date a calendar board, like a project
+plan?" — and, mid-task: "the buttons on the detail page still aren't right, and the coloured line
+at the top of the card isn't pretty; is there another option for that card?"
+
+**Scope change recorded**: dark mode and i18n were "out of scope" in `requirements.md`; they are now
+FR-UI-6 and FR-UI-7, and the calendar picker is FR-UI-8.
+
+**Changes**
+- **Logo**: new mark — a three-quarter progress ring with a check and a gold "spark" at the ring's
+  leading edge ("one more day done"), wordmark *Habit*Shaper; favicon updated.
+- **i18n**: in-house provider with typed keys, `_one`/`_other` plurals, `Intl` dates per locale,
+  translated error codes and API validation messages, `<html lang>` kept in sync. EN / ID switch
+  in the top bar and on the auth pages; default from the browser language; saved in localStorage.
+- **Dark mode**: the stylesheet was rewritten around semantic tokens (surface, accent-soft,
+  flame-text, danger-soft…) redefined under `[data-theme='dark']`; an inline script in
+  `index.html` applies the saved or system theme before first paint.
+- **Calendar picker**: Monday-first month grid; only today and the 6 previous days are
+  selectable; the span from the chosen start to today is drawn as one bar per row, like a
+  timeline; footer summarises "date → today · N days".
+- **Detail header**: the 4px coloured strip and three separate stat cards were replaced by one
+  overview card — identity and actions on top, the three key numbers below separated by thin
+  dividers. Edit and Delete are now equal secondary buttons (Delete in danger text).
+
+**Corrections during screenshot review**: Indonesian narrow weekday headers were ambiguous
+(S S R K J S M) → short names; "Hapus kebiasaan" was much longer than "Ubah" → "Hapus"; "Hari ini"
+wrapped in the narrow mobile day tile → the tile shows the weekday on small screens.
+
+**Verification**: typecheck + build; screenshots in light/dark × EN/ID on desktop and mobile;
+the UI interaction script grew to 16 checks (language switch, theme toggle, persistence after
+reload); Indonesian translation of server validation messages checked separately.

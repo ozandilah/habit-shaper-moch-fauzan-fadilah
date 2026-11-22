@@ -2,51 +2,43 @@ import { useState } from 'react';
 import type { HabitSummary, HabitType } from '../api/types.ts';
 import { ErrorMessage } from '../components/ErrorMessage.tsx';
 import { HabitCard } from '../components/HabitCard.tsx';
-import { Icon } from '../components/Icon.tsx';
+import { Icon, type IconName } from '../components/Icon.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { NewHabitForm } from '../components/NewHabitForm.tsx';
 import { ProgressRing } from '../components/ProgressRing.tsx';
 import { useGoals, useHabits } from '../hooks/queries.ts';
+import type { MessageKey } from '../i18n/en.ts';
+import { useI18n } from '../i18n/I18nProvider.tsx';
+import { localToday, longDate } from '../lib/date.ts';
 
-const SECTIONS: { type: HabitType; title: string; subtitle: string; empty: string }[] = [
-  {
-    type: 'build',
-    title: 'Habits to build',
-    subtitle: 'Check them off every day to grow your streak.',
-    empty: 'Start something good — meditate, exercise, read, learn a language.',
-  },
-  {
-    type: 'break',
-    title: 'Habits to break',
-    subtitle: 'Every day without them adds to your clean streak.',
-    empty: 'Quitting something? Smoking, junk food, doomscrolling — track your clean days.',
-  },
+const SECTIONS: { type: HabitType; title: MessageKey; subtitle: MessageKey; empty: MessageKey }[] = [
+  { type: 'build', title: 'dashboard.buildTitle', subtitle: 'dashboard.buildSubtitle', empty: 'dashboard.buildEmpty' },
+  { type: 'break', title: 'dashboard.breakTitle', subtitle: 'dashboard.breakSubtitle', empty: 'dashboard.breakEmpty' },
 ];
 
-function greeting(now = new Date()): string {
+function greetingKey(now = new Date()): MessageKey {
   const hour = now.getHours();
-  if (hour < 5) return 'Good night';
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 5) return 'dashboard.greetingNight';
+  if (hour < 11) return 'dashboard.greetingMorning';
+  if (hour < 18) return 'dashboard.greetingAfternoon';
+  return 'dashboard.greetingEvening';
 }
 
 export function DashboardPage() {
+  const { t, locale } = useI18n();
   const habits = useHabits();
   const goals = useGoals();
   const [creating, setCreating] = useState<HabitType | null>(null);
-
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
     <>
       <div className="page-header">
         <div>
-          <p className="eyebrow">{today}</p>
-          <h1>{greeting()} 👋</h1>
+          <p className="eyebrow">{longDate(localToday(), locale)}</p>
+          <h1>{t(greetingKey())} 👋</h1>
         </div>
         <button className="button button--primary" type="button" onClick={() => setCreating('build')}>
-          <Icon name="plus" size={16} strokeWidth={2.5} /> New habit
+          <Icon name="plus" size={16} strokeWidth={2.5} /> {t('dashboard.newHabit')}
         </button>
       </div>
 
@@ -54,48 +46,49 @@ export function DashboardPage() {
       <ErrorMessage error={habits.error} />
 
       {habits.data ? (
-        <>
-          {habits.data.length > 0 ? (
-            <Summary habits={habits.data} goalsAchieved={goals.data?.filter((g) => g.progress.achieved).length} goalsTotal={goals.data?.length} />
-          ) : (
-            <Welcome onCreate={setCreating} />
-          )}
-
-          {habits.data.length > 0
-            ? SECTIONS.map((section) => {
-                const items = habits.data.filter((habit) => habit.type === section.type);
-                return (
-                  <section key={section.type} className="section">
-                    <div className="section__header">
-                      <div>
-                        <h2>{section.title}</h2>
-                        <p className="section__subtitle">{section.subtitle}</p>
-                      </div>
-                      <button className="button button--tertiary button--small" type="button" onClick={() => setCreating(section.type)}>
-                        <Icon name="plus" size={14} strokeWidth={2.5} /> Add
-                      </button>
+        habits.data.length === 0 ? (
+          <Welcome onCreate={setCreating} />
+        ) : (
+          <>
+            <Summary
+              habits={habits.data}
+              goalsAchieved={goals.data?.filter((g) => g.progress.achieved).length}
+              goalsTotal={goals.data?.length}
+            />
+            {SECTIONS.map((section) => {
+              const items = habits.data.filter((habit) => habit.type === section.type);
+              return (
+                <section key={section.type} className="section">
+                  <div className="section__header">
+                    <div>
+                      <h2>{t(section.title)}</h2>
+                      <p className="section__subtitle">{t(section.subtitle)}</p>
                     </div>
-                    {items.length === 0 ? (
-                      <button type="button" className="empty-card" onClick={() => setCreating(section.type)}>
-                        <Icon name="plus" size={20} />
-                        <span>{section.empty}</span>
-                      </button>
-                    ) : (
-                      <div className="habit-grid">
-                        {items.map((habit) => (
-                          <HabitCard key={habit.id} habit={habit} />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                );
-              })
-            : null}
-        </>
+                    <button className="button button--tertiary button--small" type="button" onClick={() => setCreating(section.type)}>
+                      <Icon name="plus" size={14} strokeWidth={2.5} /> {t('common.add')}
+                    </button>
+                  </div>
+                  {items.length === 0 ? (
+                    <button type="button" className="empty-card" onClick={() => setCreating(section.type)}>
+                      <Icon name="plus" size={20} />
+                      <span>{t(section.empty)}</span>
+                    </button>
+                  ) : (
+                    <div className="habit-grid">
+                      {items.map((habit) => (
+                        <HabitCard key={habit.id} habit={habit} />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </>
+        )
       ) : null}
 
       {creating !== null ? (
-        <Modal title="New habit" onClose={() => setCreating(null)}>
+        <Modal title={t('habitForm.newTitle')} onClose={() => setCreating(null)}>
           <NewHabitForm initialType={creating} onDone={() => setCreating(null)} />
         </Modal>
       ) : null}
@@ -104,36 +97,42 @@ export function DashboardPage() {
 }
 
 function Summary({ habits, goalsAchieved, goalsTotal }: { habits: HabitSummary[]; goalsAchieved?: number; goalsTotal?: number }) {
+  const { t } = useI18n();
   const build = habits.filter((h) => h.type === 'build');
   const breaking = habits.filter((h) => h.type === 'break');
   const doneToday = build.filter((h) => h.type === 'build' && h.stats.doneToday).length;
   const bestStreak = Math.max(0, ...build.map((h) => (h.type === 'build' ? h.stats.currentStreak : 0)));
   const bestClean = Math.max(0, ...breaking.map((h) => (h.type === 'break' ? h.stats.cleanStreak : 0)));
-  const allDone = build.length > 0 && doneToday === build.length;
+  const left = build.length - doneToday;
+
+  const headline =
+    build.length === 0
+      ? t('dashboard.summaryNoBuild')
+      : left === 0
+        ? t('dashboard.summaryAllDone')
+        : t('dashboard.summaryLeft', { count: left });
 
   return (
-    <section className="summary" aria-label="Today's summary">
+    <section className="summary" aria-label={t('dashboard.summaryLabel')}>
       <div className="summary__today">
-        <ProgressRing value={doneToday} max={build.length} size={92} stroke={9} tone="light" label="Build habits done today">
+        <ProgressRing value={doneToday} max={build.length} size={92} stroke={9} tone="light" label={t('dashboard.summaryRing')}>
           <strong>{build.length ? `${doneToday}/${build.length}` : '—'}</strong>
         </ProgressRing>
         <div>
-          <p className="summary__kicker">Today</p>
-          <p className="summary__headline">
-            {build.length === 0
-              ? 'Add a habit to build to start a streak.'
-              : allDone
-                ? 'All done — great work! 🎉'
-                : `${build.length - doneToday} ${build.length - doneToday === 1 ? 'habit' : 'habits'} left to check off`}
-          </p>
+          <p className="summary__kicker">{t('dashboard.summaryKicker')}</p>
+          <p className="summary__headline">{headline}</p>
         </div>
       </div>
       <div className="summary__stats">
-        <SummaryStat icon="flame" label="Best active streak" value={`${bestStreak}d`} />
-        <SummaryStat icon="shield" label="Longest clean run" value={breaking.length ? `${bestClean}d` : '—'} />
+        <SummaryStat icon="flame" label={t('dashboard.statBestStreak')} value={t('common.daysShort', { count: bestStreak })} />
+        <SummaryStat
+          icon="shield"
+          label={t('dashboard.statCleanRun')}
+          value={breaking.length ? t('common.daysShort', { count: bestClean }) : '—'}
+        />
         <SummaryStat
           icon="trophy"
-          label="Goals achieved"
+          label={t('dashboard.statGoals')}
           value={goalsTotal === undefined ? '…' : goalsTotal === 0 ? '—' : `${goalsAchieved}/${goalsTotal}`}
         />
       </div>
@@ -141,7 +140,7 @@ function Summary({ habits, goalsAchieved, goalsTotal }: { habits: HabitSummary[]
   );
 }
 
-function SummaryStat({ icon, label, value }: { icon: 'flame' | 'shield' | 'trophy'; label: string; value: string }) {
+function SummaryStat({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
     <div className="summary-stat">
       <span className="summary-stat__icon">
@@ -154,19 +153,20 @@ function SummaryStat({ icon, label, value }: { icon: 'flame' | 'shield' | 'troph
 }
 
 function Welcome({ onCreate }: { onCreate: (type: HabitType) => void }) {
+  const { t } = useI18n();
   return (
     <section className="welcome">
       <span className="welcome__icon">
         <Icon name="sparkle" size={28} />
       </span>
-      <h2>Let's shape your first habit</h2>
-      <p>Pick something to start doing, or something you want to stop. You can track both.</p>
+      <h2>{t('dashboard.welcomeTitle')}</h2>
+      <p>{t('dashboard.welcomeText')}</p>
       <div className="welcome__actions">
         <button className="button button--primary button--lg" type="button" onClick={() => onCreate('build')}>
-          <Icon name="flame" size={18} /> Build a habit
+          <Icon name="flame" size={18} /> {t('habit.typeBuild')}
         </button>
         <button className="button button--lg" type="button" onClick={() => onCreate('break')}>
-          <Icon name="shield" size={18} /> Break a habit
+          <Icon name="shield" size={18} /> {t('habit.typeBreak')}
         </button>
       </div>
     </section>

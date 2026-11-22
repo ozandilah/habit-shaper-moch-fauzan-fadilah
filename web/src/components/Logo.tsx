@@ -1,15 +1,26 @@
-export function LogoMark({ size = 32 }: { size?: number }) {
+import { useId } from 'react';
+
+/**
+ * Brand mark: a progress ring three-quarters complete, a check in the middle and a spark at the
+ * ring's leading edge — "one more day done".
+ */
+export function LogoMark({ size = 34 }: { size?: number }) {
+  const gradient = useId();
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="logo-mark">
       <defs>
-        <linearGradient id="logo-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#14b8a6" />
-          <stop offset="1" stopColor="#0f766e" />
+        <linearGradient id={gradient} x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#2dd4bf" />
+          <stop offset="0.55" stopColor="#0d9488" />
+          <stop offset="1" stopColor="#115e59" />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="9" fill="url(#logo-gradient)" />
-      <path d="M9 17.5l4.5 4.5L23 11" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="23.5" cy="8.5" r="2" fill="#a7f3d0" />
+      <rect width="40" height="40" rx="12" fill={`url(#${gradient})`} />
+      <rect x="0.5" y="0.5" width="39" height="39" rx="11.5" fill="none" stroke="#fff" strokeOpacity="0.18" />
+      <circle cx="20" cy="20" r="11" fill="none" stroke="#fff" strokeOpacity="0.25" strokeWidth="3.4" />
+      <path d="M20 9a11 11 0 1 1-11 11" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M15.2 20.4l3.3 3.3 6.4-6.6" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="9" cy="20" r="2.6" fill="#fcd34d" />
     </svg>
   );
 }
@@ -18,7 +29,9 @@ export function Logo() {
   return (
     <span className="logo">
       <LogoMark />
-      <span className="logo__text">Habit Shaper</span>
+      <span className="logo__text">
+        Habit<span className="logo__accent">Shaper</span>
+      </span>
     </span>
   );
 }

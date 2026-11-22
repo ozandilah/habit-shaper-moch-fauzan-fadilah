@@ -70,7 +70,9 @@ web/
   src/
     main.tsx, App.tsx     router + auth guard
     api/                  fetch wrapper + typed endpoint functions
-    lib/date.ts           local today as YYYY-MM-DD
+    lib/date.ts           local dates (YYYY-MM-DD) and locale-aware formatting
+    i18n/                 en.ts / id.ts dictionaries + I18nProvider (t, plural forms, server-message map)
+    theme/                ThemeProvider (light/dark, persisted; index.html applies it before paint)
     pages/                Login, Register, Dashboard, HabitDetail, Goals
     components/
     styles.css
@@ -86,7 +88,8 @@ web/
 | Auth | `jsonwebtoken` + `bcryptjs` + `cookie-parser` | Requirements FR-AUTH-1…7. `bcryptjs` is pure JS, so no native build in the image. |
 | Tests | Vitest + supertest | Fast unit tests; HTTP-level integration tests. |
 | Frontend | Vite + React 19 + TS, React Router 7, TanStack Query 5 | Router for 5 pages; Query handles caching/invalidation after toggles. |
-| Styling | Plain CSS design tokens, Inter font bundled via `@fontsource-variable/inter`, inline SVG icons | Polished but lightweight: no UI framework or icon library, no external font request. |
+| Styling | Plain CSS with semantic design tokens redefined per theme (`data-theme` on `<html>`), Inter font bundled via `@fontsource-variable/inter`, inline SVG icons | Polished but lightweight: no UI framework or icon library, no external font request. |
+| i18n | Small in-house provider with typed keys (`en.ts` is the source of truth; `id.ts` must cover every key) | Two languages only; a library like i18next would add weight for no benefit. |
 
 Types are not shared between `api/` and `web/` (no shared package, by decision); the web app
 keeps its own small `api/types.ts` mirroring the contract below.

@@ -1,24 +1,27 @@
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.tsx';
+import { useI18n } from '../i18n/I18nProvider.tsx';
 import { AuthForm } from './AuthForm.tsx';
 
 export function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   return (
     <AuthForm
-      title="Create your account"
-      subtitle="Start tracking in under a minute. No email verification needed."
-      submitLabel="Create account"
-      passwordHint="At least 8 characters"
+      title={t('auth.registerTitle')}
+      subtitle={t('auth.registerSubtitle')}
+      submitLabel={t('auth.registerSubmit')}
+      passwordHint={t('auth.registerPasswordHint')}
+      autoCompletePassword="new-password"
       onSubmit={async (email, password) => {
         await register(email, password);
         navigate('/', { replace: true });
       }}
       footer={
         <>
-          Already have an account? <Link to="/login">Log in</Link>
+          {t('auth.registerFooter')} <Link to="/login">{t('auth.registerFooterLink')}</Link>
         </>
       }
     />

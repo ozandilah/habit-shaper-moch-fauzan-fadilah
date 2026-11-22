@@ -1,29 +1,36 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ErrorMessage, fieldError } from '../components/ErrorMessage.tsx';
+import { ErrorMessage, useFieldError } from '../components/ErrorMessage.tsx';
 import { Icon, type IconName } from '../components/Icon.tsx';
 import { Logo } from '../components/Logo.tsx';
+import { Preferences } from '../components/Preferences.tsx';
+import type { MessageKey } from '../i18n/en.ts';
+import { useI18n } from '../i18n/I18nProvider.tsx';
+import { localToday, recentDays, weekdayNarrow } from '../lib/date.ts';
 
 interface Props {
   title: string;
   subtitle: string;
   submitLabel: string;
   passwordHint?: string;
+  autoCompletePassword: 'current-password' | 'new-password';
   onSubmit: (email: string, password: string) => Promise<void>;
   footer: ReactNode;
 }
 
-const FEATURES: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'flame', title: 'Streaks that motivate', text: 'See your run grow every day you show up.' },
-  { icon: 'shield', title: 'Break bad habits', text: 'Count clean days and bounce back after a slip.' },
-  { icon: 'target', title: 'Goals with live progress', text: '30 days smoke-free? Track every step there.' },
+const FEATURES: { icon: IconName; title: MessageKey; text: MessageKey }[] = [
+  { icon: 'flame', title: 'auth.featureStreaksTitle', text: 'auth.featureStreaksText' },
+  { icon: 'shield', title: 'auth.featureBreakTitle', text: 'auth.featureBreakText' },
+  { icon: 'target', title: 'auth.featureGoalsTitle', text: 'auth.featureGoalsText' },
 ];
 
 /** Split-screen auth layout: brand story on the left, email + password form on the right. */
-export function AuthForm({ title, subtitle, submitLabel, passwordHint, onSubmit, footer }: Props) {
+export function AuthForm({ title, subtitle, submitLabel, passwordHint, autoCompletePassword, onSubmit, footer }: Props) {
+  const { t, locale } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
+  const fieldError = useFieldError(error);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -38,16 +45,17 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, onSubmit,
     }
   };
 
-  const emailError = fieldError(error, 'email');
-  const passwordError = fieldError(error, 'password');
+  const emailError = fieldError('email');
+  const passwordError = fieldError('password');
+  const previewWeek = recentDays(7).reverse();
 
   return (
     <div className="auth">
       <aside className="auth__brand">
         <Logo />
         <div className="auth__pitch">
-          <h1>Small daily wins, big change.</h1>
-          <p>Build the habits you want and break the ones you don't — one day at a time.</p>
+          <h1>{t('auth.pitchTitle')}</h1>
+          <p>{t('auth.pitchText')}</p>
         </div>
         <ul className="auth__features">
           {FEATURES.map((feature) => (
@@ -56,8 +64,8 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, onSubmit,
                 <Icon name={feature.icon} />
               </span>
               <span>
-                <strong>{feature.title}</strong>
-                <span>{feature.text}</span>
+                <strong>{t(feature.title)}</strong>
+                <span>{t(feature.text)}</span>
               </span>
             </li>
           ))}
@@ -68,17 +76,17 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, onSubmit,
               <Icon name="flame" />
             </span>
             <span>
-              <strong>Meditate</strong>
-              <small>12-day streak</small>
+              <strong>{t('auth.previewHabit')}</strong>
+              <small>{t('auth.previewStreak')}</small>
             </span>
             <span className="auth__preview-check">
               <Icon name="check" />
             </span>
           </div>
           <div className="auth__preview-dots">
-            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => (
-              <span key={i} className={i < 6 ? 'is-done' : ''}>
-                {day}
+            {previewWeek.map((day) => (
+              <span key={day} className={day === localToday() ? '' : 'is-done'}>
+                {weekdayNarrow(day, locale)}
               </span>
             ))}
           </div>
@@ -86,20 +94,23 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, onSubmit,
       </aside>
 
       <section className="auth__panel">
-        <div className="auth__card">
-          <div className="auth__mobile-logo">
+        <div className="auth__toolbar">
+          <span className="auth__mobile-logo">
             <Logo />
-          </div>
+          </span>
+          <Preferences />
+        </div>
+        <div className="auth__card">
           <h2>{title}</h2>
           <p className="auth__subtitle">{subtitle}</p>
           <form className="form" onSubmit={handleSubmit} noValidate>
             {error && !emailError && !passwordError ? <ErrorMessage error={error} /> : null}
             <label className="field">
-              <span>Email</span>
+              <span className="field__label">{t('auth.email')}</span>
               <input
                 type="email"
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={t('auth.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -108,10 +119,10 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, onSubmit,
               {emailError ? <small className="field__error">{emailError}</small> : null}
             </label>
             <label className="field">
-              <span>Password</span>
+              <span className="field__label">{t('auth.password')}</span>
               <input
                 type="password"
-                autoComplete={submitLabel === 'Log in' ? 'current-password' : 'new-password'}
+                autoComplete={autoCompletePassword}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -125,7 +136,7 @@ export function AuthForm({ title, subtitle, submitLabel, passwordHint, onSubmit,
               ) : null}
             </label>
             <button className="button button--primary button--block button--lg" type="submit" disabled={submitting}>
-              {submitting ? 'Please wait…' : submitLabel}
+              {submitting ? t('auth.wait') : submitLabel}
             </button>
           </form>
           <p className="auth__footer">{footer}</p>

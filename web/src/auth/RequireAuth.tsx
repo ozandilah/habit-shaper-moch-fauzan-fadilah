@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { useI18n } from '../i18n/I18nProvider.tsx';
 import { useAuth } from './AuthContext.tsx';
 
 function FullPageLoader() {
+  const { t } = useI18n();
   return (
     <div className="page-loader" role="status">
       <span className="spinner" />
-      <span className="visually-hidden">Loading…</span>
+      <span className="visually-hidden">{t('common.loading')}</span>
     </div>
   );
 }

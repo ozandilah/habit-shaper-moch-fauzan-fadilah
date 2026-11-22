@@ -10,6 +10,8 @@ streaks and goals. Built for the Datasaur engineering coding test.
 - **Goals**: add, edit and remove targets linked to a habit: reach an N-day streak, or
   complete a build habit on N days a week. Progress is computed live.
 - **Accounts**: register and log in with email and password. Every user only sees their own data.
+- **English / Bahasa Indonesia** and **light / dark mode**, switched from the top bar and remembered
+  on the device.
 
 Stack: React 19 + Vite (frontend), Node.js 22 + TypeScript + Express 5 + Prisma (backend),
 MySQL 8.4, all wired together with Docker Compose.

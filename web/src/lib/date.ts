@@ -8,41 +8,49 @@ export function localToday(now: Date = new Date()): IsoDate {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Parses `YYYY-MM-DD` as a local date (not UTC), for display only. */
-function toLocalDate(date: IsoDate): Date {
+/** Parses `YYYY-MM-DD` as a local date (not UTC). */
+export function toLocalDate(date: IsoDate): Date {
   const [year, month, day] = date.split('-').map(Number) as [number, number, number];
   return new Date(year, month - 1, day);
 }
 
-/** e.g. "Mon" */
-export function weekdayShort(date: IsoDate): string {
-  return toLocalDate(date).toLocaleDateString('en-US', { weekday: 'short' });
-}
-
-/** e.g. "Nov 16" */
-export function monthDay(date: IsoDate): string {
-  return toLocalDate(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-/** `monthDay` of the date `days` after `date`, e.g. the Sunday that ends a week. */
-export function addDaysLabel(date: IsoDate, days: number): string {
+export function addDays(date: IsoDate, days: number): IsoDate {
   const local = toLocalDate(date);
   local.setDate(local.getDate() + days);
-  return local.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return localToday(local);
+}
+
+/** Whole days from `b` to `a`. */
+export function diffDays(a: IsoDate, b: IsoDate): number {
+  return Math.round((toLocalDate(a).getTime() - toLocalDate(b).getTime()) / 86_400_000);
 }
 
 /** Today and the `count - 1` days before it, newest first. */
 export function recentDays(count: number, now: Date = new Date()): IsoDate[] {
-  return Array.from({ length: count }, (_, i) => {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    return localToday(day);
-  });
+  const today = localToday(now);
+  return Array.from({ length: count }, (_, i) => addDays(today, -i));
 }
 
-/** "Today", "Yesterday", or e.g. "Mon, Nov 17". */
-export function relativeDayLabel(date: IsoDate, now: Date = new Date()): string {
-  const [today, yesterday] = recentDays(2, now);
-  if (date === today) return 'Today';
-  if (date === yesterday) return 'Yesterday';
-  return `${weekdayShort(date)}, ${monthDay(date)}`;
-}
+const format = (date: IsoDate, locale: string, options: Intl.DateTimeFormatOptions) =>
+  toLocalDate(date).toLocaleDateString(locale, options);
+
+/** e.g. "Mon" / "Sen" */
+export const weekdayShort = (date: IsoDate, locale: string) => format(date, locale, { weekday: 'short' });
+
+/** e.g. "M" / "S" */
+export const weekdayNarrow = (date: IsoDate, locale: string) => format(date, locale, { weekday: 'narrow' });
+
+/** e.g. "Nov 16" / "16 Nov" */
+export const monthDay = (date: IsoDate, locale: string) => format(date, locale, { month: 'short', day: 'numeric' });
+
+/** e.g. "Sunday, November 22" / "Minggu, 22 November" */
+export const longDate = (date: IsoDate, locale: string) =>
+  format(date, locale, { weekday: 'long', month: 'long', day: 'numeric' });
+
+/** e.g. "Sat, Nov 21" */
+export const shortDate = (date: IsoDate, locale: string) =>
+  format(date, locale, { weekday: 'short', month: 'short', day: 'numeric' });
+
+/** e.g. "November 2026" */
+export const monthYear = (year: number, month: number, locale: string) =>
+  new Date(year, month, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });

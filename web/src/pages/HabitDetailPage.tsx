@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { HabitDetail, WeekRate } from '../api/types.ts';
-import { ErrorMessage, fieldError } from '../components/ErrorMessage.tsx';
+import { ErrorMessage, useFieldError } from '../components/ErrorMessage.tsx';
 import { GoalCard } from '../components/GoalCard.tsx';
 import { GoalForm } from '../components/GoalForm.tsx';
 import { HabitIcon } from '../components/HabitIcon.tsx';
 import { Icon, type IconName } from '../components/Icon.tsx';
 import { Modal } from '../components/Modal.tsx';
-import { DAY_STATE_LABEL, dayState } from '../components/WeekDots.tsx';
+import { dayState, dayStateKey } from '../components/WeekDots.tsx';
 import { useDeleteHabit, useHabit, useSetEntry, useUpdateHabit } from '../hooks/queries.ts';
-import { addDaysLabel, monthDay, weekdayShort } from '../lib/date.ts';
-import { plural } from '../lib/format.ts';
+import { useI18n } from '../i18n/I18nProvider.tsx';
+import { addDays, monthDay, weekdayShort } from '../lib/date.ts';
 
 export function HabitDetailPage() {
   const id = Number(useParams().id);
@@ -20,7 +20,6 @@ export function HabitDetailPage() {
     return (
       <div aria-hidden="true">
         <div className="skeleton skeleton--hero" />
-        <div className="skeleton skeleton--summary" />
       </div>
     );
   }
@@ -36,22 +35,26 @@ export function HabitDetailPage() {
 }
 
 function BackLink() {
+  const { t } = useI18n();
   return (
     <Link to="/" className="back-link">
-      <Icon name="arrowLeft" size={16} /> All habits
+      <Icon name="arrowLeft" size={16} /> {t('detail.back')}
     </Link>
   );
 }
 
 function HabitDetailView({ habit }: { habit: HabitDetail }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [addingGoal, setAddingGoal] = useState(false);
   const deleteHabit = useDeleteHabit();
   const navigate = useNavigate();
 
   const handleDelete = () => {
-    const goals = habit.goals.length ? ` and its ${plural(habit.goals.length, 'goal')}` : '';
-    if (!window.confirm(`Delete "${habit.name}"${goals}? Its whole history will be lost.`)) return;
+    const message = habit.goals.length
+      ? t('detail.deleteConfirmGoals', { name: habit.name, count: habit.goals.length })
+      : t('detail.deleteConfirm', { name: habit.name });
+    if (!window.confirm(message)) return;
     deleteHabit.mutate(habit.id, { onSuccess: () => navigate('/', { replace: true }) });
   };
 
@@ -59,52 +62,26 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
     <>
       <BackLink />
 
-      <header className={`hero hero--${habit.type}`}>
-        <HabitIcon type={habit.type} size="lg" />
-        <div className="hero__text">
-          <span className={`chip chip--${habit.type}`}>{habit.type === 'build' ? 'Building' : 'Breaking'}</span>
-          <h1>{habit.name}</h1>
-          <p className="hero__meta">
-            <Icon name="calendar" size={14} /> Since {monthDay(habit.startDate)}
-            {habit.description ? <span className="hero__description"> · {habit.description}</span> : null}
-          </p>
-        </div>
-        <div className="hero__actions">
-          <button className="button button--small" type="button" onClick={() => setEditing(true)}>
-            <Icon name="edit" size={14} /> Edit
-          </button>
-          <button
-            className="icon-button icon-button--danger"
-            type="button"
-            onClick={handleDelete}
-            disabled={deleteHabit.isPending}
-            aria-label={`Delete ${habit.name}`}
-            title="Delete habit"
-          >
-            <Icon name="trash" size={17} />
-          </button>
-        </div>
-      </header>
+      <Overview habit={habit} onEdit={() => setEditing(true)} onDelete={handleDelete} deleting={deleteHabit.isPending} />
       <ErrorMessage error={deleteHabit.error} />
 
-      <StatTiles habit={habit} />
       <LastSevenDays habit={habit} />
       {habit.type === 'build' && habit.weekly ? <WeeklyChart weeks={habit.weekly} /> : null}
 
       <section className="section">
         <div className="section__header">
           <div>
-            <h2>Goals</h2>
-            <p className="section__subtitle">Give this habit a finish line.</p>
+            <h2>{t('detail.goalsTitle')}</h2>
+            <p className="section__subtitle">{t('detail.goalsSubtitle')}</p>
           </div>
           <button className="button button--tertiary button--small" type="button" onClick={() => setAddingGoal(true)}>
-            <Icon name="plus" size={14} strokeWidth={2.5} /> Add goal
+            <Icon name="plus" size={14} strokeWidth={2.5} /> {t('detail.addGoal')}
           </button>
         </div>
         {habit.goals.length === 0 ? (
           <button type="button" className="empty-card" onClick={() => setAddingGoal(true)}>
             <Icon name="target" size={20} />
-            <span>No goals yet — try “{habit.type === 'build' ? '30 days in a row' : '30 days clean'}”.</span>
+            <span>{t(habit.type === 'build' ? 'detail.goalsEmptyBuild' : 'detail.goalsEmptyBreak')}</span>
           </button>
         ) : (
           <div className="goal-grid">
@@ -116,12 +93,12 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
       </section>
 
       {editing ? (
-        <Modal title="Edit habit" onClose={() => setEditing(false)}>
+        <Modal title={t('habitForm.editTitle')} onClose={() => setEditing(false)}>
           <EditHabitForm habit={habit} onDone={() => setEditing(false)} />
         </Modal>
       ) : null}
       {addingGoal ? (
-        <Modal title="New goal" onClose={() => setAddingGoal(false)}>
+        <Modal title={t('goalForm.newTitle')} onClose={() => setAddingGoal(false)}>
           <GoalForm mode="create" habits={[habit]} onDone={() => setAddingGoal(false)} />
         </Modal>
       ) : null}
@@ -129,43 +106,84 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
   );
 }
 
-function StatTiles({ habit }: { habit: HabitDetail }) {
-  const tiles: { icon: IconName; label: string; value: string; accent?: boolean }[] =
+const formatRate = (rate: number | null | undefined) => (rate === null || rate === undefined ? '—' : `${rate}%`);
+
+/** One card: identity + actions on top, the three key numbers below, separated by dividers. */
+function Overview({
+  habit,
+  onEdit,
+  onDelete,
+  deleting,
+}: {
+  habit: HabitDetail;
+  onEdit: () => void;
+  onDelete: () => void;
+  deleting: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const stats: { icon: IconName; label: string; value: string; highlight?: boolean }[] =
     habit.type === 'build'
       ? [
-          { icon: 'flame', label: 'Current streak', value: plural(habit.stats.currentStreak, 'day'), accent: true },
-          { icon: 'trophy', label: 'Longest streak', value: plural(habit.stats.longestStreak, 'day') },
-          { icon: 'chart', label: 'This week', value: formatRate(habit.weekly?.[0]?.rate) },
+          { icon: 'flame', label: t('detail.currentStreak'), value: t('common.days', { count: habit.stats.currentStreak }), highlight: true },
+          { icon: 'trophy', label: t('detail.longestStreak'), value: t('common.days', { count: habit.stats.longestStreak }) },
+          { icon: 'chart', label: t('detail.thisWeek'), value: formatRate(habit.weekly?.[0]?.rate) },
         ]
       : [
           {
             icon: 'shield',
-            label: 'Clean streak',
-            value: habit.stats.relapsedToday ? 'Relapsed today' : `Day ${habit.stats.cleanStreak}`,
-            accent: true,
+            label: t('detail.cleanStreak'),
+            value: habit.stats.relapsedToday ? t('detail.relapsedToday') : t('habit.dayN', { count: habit.stats.cleanStreak }),
+            highlight: true,
           },
-          { icon: 'trophy', label: 'Longest clean run', value: plural(habit.stats.longestCleanStreak, 'day') },
-          { icon: 'undo', label: 'Relapses', value: String(habit.stats.relapseCount) },
+          { icon: 'trophy', label: t('detail.longestClean'), value: t('common.days', { count: habit.stats.longestCleanStreak }) },
+          { icon: 'undo', label: t('detail.relapses'), value: String(habit.stats.relapseCount) },
         ];
 
   return (
-    <div className="stat-tiles">
-      {tiles.map((tile) => (
-        <div key={tile.label} className={tile.accent ? `stat-tile stat-tile--accent stat-tile--${habit.type}` : 'stat-tile'}>
-          <span className="stat-tile__icon">
-            <Icon name={tile.icon} size={18} />
-          </span>
-          <span className="stat-tile__label">{tile.label}</span>
-          <span className="stat-tile__value">{tile.value}</span>
+    <section className={`overview overview--${habit.type}`}>
+      <div className="overview__head">
+        <HabitIcon type={habit.type} size="lg" />
+        <div className="overview__identity">
+          <div className="overview__chips">
+            <span className={`chip chip--${habit.type}`}>{t(habit.type === 'build' ? 'detail.building' : 'detail.breaking')}</span>
+            <span className="overview__since">
+              <Icon name="calendar" size={13} /> {t('detail.since', { date: monthDay(habit.startDate, locale) })}
+            </span>
+          </div>
+          <h1>{habit.name}</h1>
+          {habit.description ? <p className="overview__description">{habit.description}</p> : null}
         </div>
-      ))}
-    </div>
+        <div className="overview__actions">
+          <button className="button" type="button" onClick={onEdit}>
+            <Icon name="edit" size={15} /> {t('common.edit')}
+          </button>
+          <button
+            className="button button--danger"
+            type="button"
+            onClick={onDelete}
+            disabled={deleting}
+            aria-label={t('detail.deleteNamed', { name: habit.name })}
+          >
+            <Icon name="trash" size={15} /> {t('common.delete')}
+          </button>
+        </div>
+      </div>
+      <dl className="overview__stats">
+        {stats.map((stat) => (
+          <div key={stat.label} className={stat.highlight ? 'overview__stat is-highlight' : 'overview__stat'}>
+            <dt>
+              <Icon name={stat.icon} size={15} /> {stat.label}
+            </dt>
+            <dd>{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
-const formatRate = (rate: number | null | undefined) => (rate === null || rate === undefined ? '—' : `${rate}%`);
-
 function LastSevenDays({ habit }: { habit: HabitDetail }) {
+  const { t, locale } = useI18n();
   const setEntry = useSetEntry();
   const isBuild = habit.type === 'build';
 
@@ -173,10 +191,8 @@ function LastSevenDays({ habit }: { habit: HabitDetail }) {
     <section className="section">
       <div className="section__header">
         <div>
-          <h2>Last 7 days</h2>
-          <p className="section__subtitle">
-            {isBuild ? 'Tap a day to mark it done — or undo it.' : 'Tap a day to log a slip — or remove one logged by mistake.'}
-          </p>
+          <h2>{t('day.last7')}</h2>
+          <p className="section__subtitle">{t(isBuild ? 'detail.last7HintBuild' : 'detail.last7HintBreak')}</p>
         </div>
       </div>
       <div className="day-strip">
@@ -190,16 +206,25 @@ function LastSevenDays({ habit }: { habit: HabitDetail }) {
               className={`day-tile day-tile--${state}${isToday ? ' is-today' : ''}`}
               disabled={!day.editable || setEntry.isPending}
               aria-pressed={day.marked}
-              aria-label={`${monthDay(day.date)}: ${DAY_STATE_LABEL[state]}`}
+              aria-label={`${monthDay(day.date, locale)}: ${t(dayStateKey(state))}`}
               onClick={() => setEntry.mutate({ habitId: habit.id, date: day.date, marked: !day.marked })}
             >
-              <span className="day-tile__weekday">{isToday ? 'Today' : weekdayShort(day.date)}</span>
+              <span className="day-tile__weekday">
+                {isToday ? (
+                  <>
+                    <span className="day-tile__today-long">{t('common.today')}</span>
+                    <span className="day-tile__today-short">{weekdayShort(day.date, locale)}</span>
+                  </>
+                ) : (
+                  weekdayShort(day.date, locale)
+                )}
+              </span>
               <span className="day-tile__mark" aria-hidden="true">
                 {state === 'done' ? <Icon name="check" size={18} strokeWidth={2.8} /> : null}
                 {state === 'relapsed' ? <Icon name="close" size={16} strokeWidth={2.8} /> : null}
                 {state === 'clean' ? <Icon name="shield" size={15} /> : null}
               </span>
-              <span className="day-tile__date">{monthDay(day.date)}</span>
+              <span className="day-tile__date">{monthDay(day.date, locale)}</span>
             </button>
           );
         })}
@@ -210,14 +235,15 @@ function LastSevenDays({ habit }: { habit: HabitDetail }) {
 }
 
 function WeeklyChart({ weeks }: { weeks: WeekRate[] }) {
+  const { t, locale } = useI18n();
   const ordered = [...weeks].reverse(); // oldest → newest, left → right
 
   return (
     <section className="section">
       <div className="section__header">
         <div>
-          <h2>Weekly completion</h2>
-          <p className="section__subtitle">Monday to Sunday. Today counts once it's done.</p>
+          <h2>{t('detail.weeklyTitle')}</h2>
+          <p className="section__subtitle">{t('detail.weeklySubtitle')}</p>
         </div>
       </div>
       <div className="card week-chart">
@@ -229,9 +255,15 @@ function WeeklyChart({ weeks }: { weeks: WeekRate[] }) {
               <div className="week-bar__track" aria-hidden="true">
                 <div className="week-bar__fill" style={{ height: `${week.rate ?? 0}%` }} />
               </div>
-              <span className="week-bar__label">{isCurrent ? 'This week' : `${monthDay(week.weekStart)} – ${addDaysLabel(week.weekStart, 6)}`}</span>
+              <span className="week-bar__label">
+                {isCurrent
+                  ? t('detail.thisWeek')
+                  : `${monthDay(week.weekStart, locale)} – ${monthDay(addDays(week.weekStart, 6), locale)}`}
+              </span>
               <span className="week-bar__numbers">
-                {week.eligibleDays === 0 ? 'Not started' : `${week.doneDays} done · ${week.missedDays} missed`}
+                {week.eligibleDays === 0
+                  ? t('detail.weeklyNotStarted')
+                  : t('detail.weeklyNumbers', { done: week.doneDays, missed: week.missedDays })}
               </span>
             </div>
           );
@@ -242,38 +274,40 @@ function WeeklyChart({ weeks }: { weeks: WeekRate[] }) {
 }
 
 function EditHabitForm({ habit, onDone }: { habit: HabitDetail; onDone: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState(habit.name);
   const [description, setDescription] = useState(habit.description ?? '');
   const updateHabit = useUpdateHabit(habit.id);
+  const fieldError = useFieldError(updateHabit.error);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     updateHabit.mutate({ name, description: description || null }, { onSuccess: onDone });
   };
 
-  const nameError = fieldError(updateHabit.error, 'name');
+  const nameError = fieldError('name');
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
       {updateHabit.error && !nameError ? <ErrorMessage error={updateHabit.error} /> : null}
       <label className="field">
-        <span className="field__label">Name</span>
+        <span className="field__label">{t('habitForm.name')}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} aria-invalid={Boolean(nameError)} autoFocus />
         {nameError ? <small className="field__error">{nameError}</small> : null}
       </label>
       <label className="field">
         <span className="field__label">
-          Description <span className="field__optional">optional</span>
+          {t('habitForm.description')} <span className="field__optional">{t('common.optional')}</span>
         </span>
         <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
       </label>
-      <p className="field__hint">The habit type and start date can't be changed after it is created.</p>
+      <p className="field__hint">{t('habitForm.immutable')}</p>
       <div className="form__actions">
         <button className="button" type="button" onClick={onDone}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button className="button button--primary" type="submit" disabled={updateHabit.isPending}>
-          {updateHabit.isPending ? 'Saving…' : 'Save changes'}
+          {updateHabit.isPending ? t('common.saving') : t('habitForm.save')}
         </button>
       </div>
     </form>
