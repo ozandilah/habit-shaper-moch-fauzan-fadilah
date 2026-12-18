@@ -33,6 +33,8 @@ model Habit {
   type        HabitType
   /// The client's local date when the habit was created. Immutable.
   startDate   DateTime     @map("start_date") @db.Date
+  /// Planned weekdays (build habits): bit 0 = Monday … bit 6 = Sunday. 127 = every day.
+  scheduleMask Int         @default(127) @map("schedule_mask") @db.UnsignedTinyInt
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -48,6 +50,8 @@ model HabitEntry {
   id        Int      @id @default(autoincrement())
   habitId   Int      @map("habit_id")
   date      DateTime @db.Date
+  /// Optional free-text note for that day, e.g. a practice-test score.
+  note      String?  @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at")
   habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
 

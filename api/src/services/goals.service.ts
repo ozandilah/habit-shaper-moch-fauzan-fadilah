@@ -6,7 +6,7 @@ import { AppError, notFound } from '../http/errors.js';
 import { computeHabitStats } from './habitStats.js';
 import { findOwnedHabit, toGoalWithProgress, type GoalWithProgress } from './habits.service.js';
 
-const withHabit = { habit: { include: { entries: { select: { date: true } } } } } as const;
+const withHabit = { habit: { include: { entries: { select: { date: true, note: true } } } } } as const;
 
 function assertValidTarget(targetType: GoalTargetType, targetValue: number): void {
   if (!isValidTargetValue(targetType, targetValue)) {
