@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { goalsApi, habitsApi, type GoalInput } from '../api/endpoints.ts';
-import type { HabitType } from '../api/types.ts';
+import { goalsApi, habitsApi, type GoalInput, type HabitUpdate, type NewHabitInput } from '../api/endpoints.ts';
 import { localToday, type IsoDate } from '../lib/date.ts';
 
 // "today" is part of every key, so data refreshes when the local date changes.
@@ -26,8 +25,7 @@ export const useGoals = () => useQuery({ queryKey: keys.goals(), queryFn: goalsA
 export function useCreateHabit() {
   const invalidate = useInvalidateAll();
   return useMutation({
-    mutationFn: (input: { name: string; description?: string; type: HabitType; startDate?: IsoDate }) =>
-      habitsApi.create(input),
+    mutationFn: (input: NewHabitInput) => habitsApi.create(input),
     onSuccess: invalidate,
   });
 }
@@ -35,7 +33,7 @@ export function useCreateHabit() {
 export function useUpdateHabit(id: number) {
   const invalidate = useInvalidateAll();
   return useMutation({
-    mutationFn: (input: { name?: string; description?: string | null }) => habitsApi.update(id, input),
+    mutationFn: (input: HabitUpdate) => habitsApi.update(id, input),
     onSuccess: invalidate,
   });
 }
@@ -52,12 +50,15 @@ export function useDeleteHabit() {
   });
 }
 
-/** Marks or clears a day: completed for build habits, relapsed for break habits. */
+/**
+ * Marks or clears a day: completed for build habits, relapsed for break habits. `note` (when
+ * marking) sets or clears that day's note; leave it out to keep the existing one.
+ */
 export function useSetEntry() {
   const invalidate = useInvalidateAll();
   return useMutation({
-    mutationFn: ({ habitId, date, marked }: { habitId: number; date: IsoDate; marked: boolean }) =>
-      habitsApi.setEntry(habitId, date, marked),
+    mutationFn: ({ habitId, date, marked, note }: { habitId: number; date: IsoDate; marked: boolean; note?: string | null }) =>
+      habitsApi.setEntry(habitId, date, marked, note),
     onSuccess: invalidate,
   });
 }

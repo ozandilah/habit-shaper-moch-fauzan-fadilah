@@ -7,10 +7,12 @@ import { GoalForm } from '../components/GoalForm.tsx';
 import { HabitIcon } from '../components/HabitIcon.tsx';
 import { Icon, type IconName } from '../components/Icon.tsx';
 import { Modal } from '../components/Modal.tsx';
+import { ScheduleDaysPicker } from '../components/ScheduleDaysPicker.tsx';
+import { useScheduleLabel } from '../hooks/useScheduleLabel.ts';
 import { dayState, dayStateKey } from '../components/WeekDots.tsx';
 import { useDeleteHabit, useHabit, useSetEntry, useUpdateHabit } from '../hooks/queries.ts';
 import { useI18n } from '../i18n/I18nProvider.tsx';
-import { addDays, monthDay, weekdayShort } from '../lib/date.ts';
+import { addDays, monthDay, shortDate, weekdayShort, type IsoDate } from '../lib/date.ts';
 
 export function HabitDetailPage() {
   const id = Number(useParams().id);
@@ -67,12 +69,13 @@ function HabitDetailView({ habit }: { habit: HabitDetail }) {
 
       <LastSevenDays habit={habit} />
       {habit.type === 'build' && habit.weekly ? <WeeklyChart weeks={habit.weekly} /> : null}
+      <NotesSection habit={habit} index={habit.type === 'build' ? '03' : '02'} />
 
       <section className="section">
         <div className="section__header">
           <div>
             <p className="section__index">
-              <b>{habit.type === 'build' ? '03' : '02'}</b>
+              <b>{habit.type === 'build' ? '04' : '03'}</b>
             </p>
             <h2>{t('detail.goalsTitle')}</h2>
             <p className="section__subtitle">{t('detail.goalsSubtitle')}</p>
@@ -124,6 +127,7 @@ function Overview({
   deleting: boolean;
 }) {
   const { t, locale } = useI18n();
+  const scheduleLabel = useScheduleLabel(habit.scheduleDays);
   const stats: { icon: IconName; label: string; value: string; highlight?: boolean }[] =
     habit.type === 'build'
       ? [
@@ -152,6 +156,7 @@ function Overview({
             <span className="overview__since">
               <Icon name="calendar" size={13} /> {t('detail.since', { date: monthDay(habit.startDate, locale) })}
             </span>
+            {scheduleLabel ? <span className="overview__since">{t('schedule.on', { days: scheduleLabel })}</span> : null}
           </div>
           <h1>{habit.name}</h1>
           {habit.description ? <p className="overview__description">{habit.description}</p> : null}
@@ -240,6 +245,101 @@ function LastSevenDays({ habit }: { habit: HabitDetail }) {
   );
 }
 
+/**
+ * FR-NOTE-1 / FR-NOTE-2: write a note for a day in the edit window (e.g. a practice-test score)
+ * and read every note so far. For a build habit, saving a note also marks the day done; for a
+ * break habit only days with a logged slip can carry a note.
+ */
+function NotesSection({ habit, index }: { habit: HabitDetail; index: string }) {
+  const { t, locale } = useI18n();
+  const isBuild = habit.type === 'build';
+  const days = habit.last7.filter((day) => day.editable && (isBuild || day.marked)).reverse(); // newest first
+  const [date, setDate] = useState<IsoDate | undefined>(days[0]?.date);
+  const selected = days.find((day) => day.date === date) ?? days[0];
+  const [draft, setDraft] = useState<{ date: IsoDate | undefined; text: string }>({ date: selected?.date, text: selected?.note ?? '' });
+  const setEntry = useSetEntry();
+
+  // Switching days loads that day's saved note into the editor.
+  const text = draft.date === selected?.date ? draft.text : (selected?.note ?? '');
+  const setText = (value: string) => setDraft({ date: selected?.date, text: value });
+  const chooseDay = (value: IsoDate) => {
+    setDate(value);
+    setDraft({ date: value, text: days.find((day) => day.date === value)?.note ?? '' });
+  };
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (!selected) return;
+    setEntry.mutate({ habitId: habit.id, date: selected.date, marked: true, note: text.trim() || null });
+  };
+
+  const unchanged = (text.trim() || null) === (selected?.note ?? null) && (selected?.marked ?? false);
+
+  return (
+    <section className="section">
+      <div className="section__header">
+        <div>
+          <p className="section__index">
+            <b>{index}</b>
+          </p>
+          <h2>{t('notes.title')}</h2>
+          <p className="section__subtitle">{t(isBuild ? 'notes.subtitleBuild' : 'notes.subtitleBreak')}</p>
+        </div>
+      </div>
+
+      <div className="card notes">
+        {selected ? (
+          <form className="form notes__form" onSubmit={save} noValidate>
+            <label className="field">
+              <span className="field__label">{t('notes.day')}</span>
+              <select value={selected.date} onChange={(e) => chooseDay(e.target.value)}>
+                {days.map((day) => (
+                  <option key={day.date} value={day.date}>
+                    {shortDate(day.date, locale)}
+                    {day.marked ? ` · ${t(isBuild ? 'day.done' : 'day.relapsed')}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field__label">{t('notes.note')}</span>
+              <textarea
+                rows={2}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                maxLength={500}
+                placeholder={t(isBuild ? 'notes.placeholderBuild' : 'notes.placeholderBreak')}
+              />
+              {isBuild && !selected.marked ? <small className="field__hint">{t('notes.marksDone')}</small> : null}
+            </label>
+            <div className="form__actions">
+              <button className="button button--primary" type="submit" disabled={setEntry.isPending || unchanged}>
+                {setEntry.isPending ? t('common.saving') : t('notes.save')}
+              </button>
+            </div>
+            <ErrorMessage error={setEntry.error} />
+          </form>
+        ) : (
+          <p className="notes__empty">{t('notes.noDayBreak')}</p>
+        )}
+
+        {habit.notes.length > 0 ? (
+          <ol className="notes__list" aria-label={t('notes.history')}>
+            {habit.notes.map((entry) => (
+              <li key={entry.date} className="notes__item">
+                <span className="notes__date">{shortDate(entry.date, locale)}</span>
+                <span className="notes__text">{entry.note}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="notes__empty">{t('notes.empty')}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function WeeklyChart({ weeks }: { weeks: WeekRate[] }) {
   const { t, locale } = useI18n();
   const ordered = [...weeks].reverse(); // oldest → newest, left → right
@@ -286,12 +386,16 @@ function EditHabitForm({ habit, onDone }: { habit: HabitDetail; onDone: () => vo
   const { t } = useI18n();
   const [name, setName] = useState(habit.name);
   const [description, setDescription] = useState(habit.description ?? '');
+  const [scheduleDays, setScheduleDays] = useState(habit.scheduleDays);
   const updateHabit = useUpdateHabit(habit.id);
   const fieldError = useFieldError(updateHabit.error);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    updateHabit.mutate({ name, description: description || null }, { onSuccess: onDone });
+    updateHabit.mutate(
+      { name, description: description || null, ...(habit.type === 'build' && { scheduleDays }) },
+      { onSuccess: onDone },
+    );
   };
 
   const nameError = fieldError('name');
@@ -310,6 +414,7 @@ function EditHabitForm({ habit, onDone }: { habit: HabitDetail; onDone: () => vo
         </span>
         <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
       </label>
+      {habit.type === 'build' ? <ScheduleDaysPicker value={scheduleDays} onChange={setScheduleDays} /> : null}
       <p className="field__hint">{t('habitForm.immutable')}</p>
       <div className="form__actions">
         <button className="button" type="button" onClick={onDone}>

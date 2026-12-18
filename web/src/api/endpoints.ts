@@ -2,6 +2,21 @@ import { localToday, type IsoDate } from '../lib/date.ts';
 import { request } from './client.ts';
 import type { Goal, GoalTargetType, HabitDetail, HabitSummary, HabitType, User } from './types.ts';
 
+export interface NewHabitInput {
+  name: string;
+  description?: string;
+  type: HabitType;
+  startDate?: IsoDate;
+  /** ISO weekdays (build habits only); defaults to every day. */
+  scheduleDays?: number[];
+}
+
+export interface HabitUpdate {
+  name?: string;
+  description?: string | null;
+  scheduleDays?: number[];
+}
+
 const withToday = (path: string) => `${path}${path.includes('?') ? '&' : '?'}today=${localToday()}`;
 
 export const authApi = {
@@ -17,14 +32,19 @@ export const habitsApi = {
   list: () => request<{ habits: HabitSummary[] }>('GET', withToday('/habits')).then((r) => r.habits),
   get: (id: number) => request<{ habit: HabitDetail }>('GET', withToday(`/habits/${id}`)).then((r) => r.habit),
   /** `startDate` defaults to today on the server; it may be up to 6 days back. */
-  create: (input: { name: string; description?: string; type: HabitType; startDate?: IsoDate }) =>
+  create: (input: NewHabitInput) =>
     request<{ habit: HabitSummary }>('POST', withToday('/habits'), input).then((r) => r.habit),
-  update: (id: number, input: { name?: string; description?: string | null }) =>
+  update: (id: number, input: HabitUpdate) =>
     request<{ habit: HabitSummary }>('PATCH', withToday(`/habits/${id}`), input).then((r) => r.habit),
   remove: (id: number) => request<void>('DELETE', `/habits/${id}`),
-  /** Marks a day as completed (build) or relapsed (break), or clears it. */
-  setEntry: (id: number, date: IsoDate, marked: boolean) =>
-    request<void>(marked ? 'PUT' : 'DELETE', withToday(`/habits/${id}/entries/${date}`)),
+  /**
+   * Marks a day as completed (build) or relapsed (break), or clears it. When marking, `note`
+   * sets the day's note (`null` clears it); leaving it out keeps the existing note.
+   */
+  setEntry: (id: number, date: IsoDate, marked: boolean, note?: string | null) =>
+    marked
+      ? request<void>('PUT', withToday(`/habits/${id}/entries/${date}`), note === undefined ? undefined : { note })
+      : request<void>('DELETE', withToday(`/habits/${id}/entries/${date}`)),
 };
 
 export interface GoalInput {

@@ -106,23 +106,27 @@ function Summary({ habits, goalsAchieved, goalsTotal }: { habits: HabitSummary[]
   const { t } = useI18n();
   const build = habits.filter((h) => h.type === 'build');
   const breaking = habits.filter((h) => h.type === 'break');
-  const doneToday = build.filter((h) => h.type === 'build' && h.stats.doneToday).length;
+  // Today's ring counts habits due today (scheduled) plus any done anyway on a rest day.
+  const dueToday = build.filter((h) => h.type === 'build' && (h.stats.scheduledToday || h.stats.doneToday));
+  const doneToday = dueToday.filter((h) => h.type === 'build' && h.stats.doneToday).length;
   const bestStreak = Math.max(0, ...build.map((h) => (h.type === 'build' ? h.stats.currentStreak : 0)));
   const bestClean = Math.max(0, ...breaking.map((h) => (h.type === 'break' ? h.stats.cleanStreak : 0)));
-  const left = build.length - doneToday;
+  const left = dueToday.length - doneToday;
 
   const headline =
     build.length === 0
       ? t('dashboard.summaryNoBuild')
-      : left === 0
+      : dueToday.length === 0
+        ? t('dashboard.summaryRestDay')
+        : left === 0
         ? t('dashboard.summaryAllDone')
         : t('dashboard.summaryLeft', { count: left });
 
   return (
     <section className="summary brackets" aria-label={t('dashboard.summaryLabel')}>
       <div className="summary__today">
-        <ProgressRing value={doneToday} max={build.length} size={88} stroke={8} tone="primary" label={t('dashboard.summaryRing')}>
-          <strong>{build.length ? `${doneToday}/${build.length}` : '—'}</strong>
+        <ProgressRing value={doneToday} max={dueToday.length} size={88} stroke={8} tone="primary" label={t('dashboard.summaryRing')}>
+          <strong>{dueToday.length ? `${doneToday}/${dueToday.length}` : '—'}</strong>
         </ProgressRing>
         <div>
           <p className="summary__kicker">{t('dashboard.summaryKicker')}</p>

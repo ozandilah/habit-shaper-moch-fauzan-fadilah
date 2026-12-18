@@ -4,6 +4,7 @@ import { useSetEntry } from '../hooks/queries.ts';
 import { useI18n } from '../i18n/I18nProvider.tsx';
 import { localToday } from '../lib/date.ts';
 import { HabitIcon } from './HabitIcon.tsx';
+import { useScheduleLabel } from '../hooks/useScheduleLabel.ts';
 import { Icon } from './Icon.tsx';
 import { WeekDots } from './WeekDots.tsx';
 
@@ -16,11 +17,14 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
   const setEntry = useSetEntry();
   const toggleToday = (marked: boolean) => setEntry.mutate({ habitId: habit.id, date: localToday(), marked });
   const busy = setEntry.isPending;
+  const scheduleLabel = useScheduleLabel(habit.scheduleDays);
 
   const markedToday = habit.type === 'build' ? habit.stats.doneToday : habit.stats.relapsedToday;
   const status =
     habit.type === 'build'
-      ? { text: t(markedToday ? 'habit.doneToday' : 'habit.notDoneYet'), tone: markedToday ? 'good' : 'idle' }
+      ? markedToday
+        ? { text: t('habit.doneToday'), tone: 'good' }
+        : { text: t(habit.stats.scheduledToday ? 'habit.notDoneYet' : 'habit.restToday'), tone: 'idle' }
       : { text: t(markedToday ? 'habit.slippedToday' : 'habit.cleanToday'), tone: markedToday ? 'bad' : 'good' };
 
   return (
@@ -46,6 +50,11 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
             <span className="habit-card__best">
               {t('common.best', { value: habit.type === 'build' ? habit.stats.longestStreak : habit.stats.longestCleanStreak })}
             </span>
+            {scheduleLabel ? (
+              <span className="habit-card__schedule">
+                <Icon name="calendar" size={12} /> {scheduleLabel}
+              </span>
+            ) : null}
           </p>
         </div>
 

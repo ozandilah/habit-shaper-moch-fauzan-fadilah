@@ -54,3 +54,20 @@ export const shortDate = (date: IsoDate, locale: string) =>
 /** e.g. "November 2026" */
 export const monthYear = (year: number, month: number, locale: string) =>
   new Date(year, month, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+
+/** ISO weekday of a date: 1 = Monday … 7 = Sunday. */
+export function isoWeekday(date: IsoDate): number {
+  return ((toLocalDate(date).getDay() + 6) % 7) + 1;
+}
+
+/** ISO weekdays in order, Monday first. */
+export const ISO_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+// 2024-01-01 was a Monday, so adding (weekday − 1) days gives a date on that weekday.
+const weekdayReference = (weekday: number): IsoDate => addDays('2024-01-01', weekday - 1);
+
+/** Name of an ISO weekday, e.g. "Sat" / "Sab". */
+export const isoWeekdayShort = (weekday: number, locale: string) => weekdayShort(weekdayReference(weekday), locale);
+
+/** True when every weekday is scheduled. */
+export const isEveryDay = (days: readonly number[]) => ISO_WEEKDAYS.every((day) => days.includes(day));
