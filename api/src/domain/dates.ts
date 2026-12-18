@@ -44,6 +44,11 @@ export function isoWeekStart(date: IsoDate): IsoDate {
   return addDays(date, -daysSinceMonday);
 }
 
+/** ISO weekday of `date`: 1 = Monday … 7 = Sunday. */
+export function isoWeekday(date: IsoDate): number {
+  return ((new Date(toUtcMs(date)).getUTCDay() + 6) % 7) + 1;
+}
+
 export function minDate(a: IsoDate, b: IsoDate): IsoDate {
   return a <= b ? a : b;
 }
