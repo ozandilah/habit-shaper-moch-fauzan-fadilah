@@ -115,6 +115,7 @@ habits
   description    VARCHAR(500) NULL
   type           ENUM('build','break') NOT NULL     -- immutable
   start_date     DATE NOT NULL                      -- client's today at creation; immutable
+  schedule_mask  TINYINT UNSIGNED NOT NULL DEFAULT 127  -- weekdays, bit 0 = Mon … bit 6 = Sun (FR-SCH-1)
   created_at     DATETIME NOT NULL DEFAULT now
   updated_at     DATETIME NOT NULL
 
@@ -122,6 +123,7 @@ habit_entries                                       -- build: completed; break: 
   id             INT PK AUTO_INCREMENT
   habit_id       INT FK → habits.id ON DELETE CASCADE
   date           DATE NOT NULL
+  note           VARCHAR(500) NULL                  -- FR-NOTE-1
   created_at     DATETIME NOT NULL DEFAULT now
   UNIQUE (habit_id, date)
 
@@ -156,10 +158,16 @@ isWithinEditWindow(date, today): boolean           // today−6 … today (also 
 isInEditWindow(date, today, startDate): boolean                    // DR-4
 toDbDate(d: IsoDate): Date / fromDbDate(d: Date): IsoDate          // Prisma DATE ⇄ IsoDate
 
-// buildStats.ts — completed = set of completed dates
-currentStreak(completed, today): number            // FR-BLD-2
-longestStreak(completed, today): number            // FR-BLD-3
-weeklyRates(completed, startDate, today, weeks = 4): WeekRate[]    // FR-BLD-4, newest first
+isoWeekday(d: IsoDate): number                     // 1 = Monday … 7 = Sunday
+
+// schedule.ts — schedule = set of ISO weekdays (default EVERY_DAY)
+isScheduled(d, schedule), isEveryDay(schedule), isValidScheduleDays(days)
+scheduleToMask(days) / maskToScheduleDays(mask)    // ⇄ habits.schedule_mask
+
+// buildStats.ts — completed = set of completed dates; rest days are skipped (FR-SCH-2/3)
+currentStreak(completed, today, schedule?): number            // FR-BLD-2
+longestStreak(completed, today, schedule?): number            // FR-BLD-3
+weeklyRates(completed, startDate, today, weeks = 4, schedule?): WeekRate[]    // FR-BLD-4, newest first
   // WeekRate = { weekStart, eligibleDays, doneDays, missedDays, rate: number | null }
 
 // breakStats.ts — relapses = set of relapse dates
@@ -218,25 +226,31 @@ Base path `/api`. JSON bodies. Auth via the `token` cookie. All endpoints except
 | Method & path | Body | Response |
 | --- | --- | --- |
 | `GET /api/habits` **(today)** | — | `200 { habits: HabitSummary[] }` ordered by `createdAt` |
-| `POST /api/habits` **(today)** | `{ name, description?, type, startDate? }` (defaults to today; `today − 6 … today`) | `201 { habit: HabitSummary }` · `422 DATE_OUT_OF_WINDOW` (startDate) |
+| `POST /api/habits` **(today)** | `{ name, description?, type, startDate?, scheduleDays? }` (startDate defaults to today, `today − 6 … today`; scheduleDays defaults to every day, build only) | `201 { habit: HabitSummary }` · `422 DATE_OUT_OF_WINDOW` (startDate) |
 | `GET /api/habits/:id` **(today)** | — | `200 { habit: HabitDetail }` |
-| `PATCH /api/habits/:id` **(today)** | `{ name?, description? }` (strict: `type`/`startDate` → `400`; empty description → `null`) | `200 { habit: HabitSummary }` |
+| `PATCH /api/habits/:id` **(today)** | `{ name?, description?, scheduleDays? }` (strict: `type`/`startDate` → `400`; empty description → `null`) | `200 { habit: HabitSummary }` |
 | `DELETE /api/habits/:id` | — | `204` (cascades entries + goals) |
-| `PUT /api/habits/:id/entries/:date` **(today)** | — | `204` idempotent · `422 DATE_OUT_OF_WINDOW` |
-| `DELETE /api/habits/:id/entries/:date` **(today)** | — | `204` idempotent · `422 DATE_OUT_OF_WINDOW` |
+| `PUT /api/habits/:id/entries/:date` **(today)** | optional `{ note?: string \| null }` (strict; omitted keeps the note, `null`/empty clears it) | `204` idempotent · `422 DATE_OUT_OF_WINDOW` |
+| `DELETE /api/habits/:id/entries/:date` **(today)** | — | `204` idempotent (removes the note too) · `422 DATE_OUT_OF_WINDOW` |
+
+`scheduleDays` is a non-empty array of distinct ISO weekdays (1 = Monday … 7 = Sunday); anything
+else, or a schedule other than every day on a break habit, is `400 VALIDATION_ERROR`.
 
 ```ts
 type HabitSummary = {
   id: number; name: string; description: string | null;
   type: 'build' | 'break'; startDate: IsoDate; createdAt: string;
+  scheduleDays: number[];                                           // all seven for break habits
   stats: BuildSummary | BreakSummary;
-  last7: { date: IsoDate; marked: boolean; editable: boolean }[];   // edit window; marked = completed / relapsed
+  last7: { date: IsoDate; marked: boolean; editable: boolean; scheduled: boolean; note: string | null }[];
+  // edit window; marked = completed / relapsed; scheduled = false on a rest day
 };
-type BuildSummary = { currentStreak: number; longestStreak: number; doneToday: boolean };
+type BuildSummary = { currentStreak: number; longestStreak: number; doneToday: boolean; scheduledToday: boolean };
 type BreakSummary = { cleanStreak: number; longestCleanStreak: number; relapseCount: number; relapsedToday: boolean };
 
 type HabitDetail = HabitSummary & {
   weekly: WeekRate[] | null;                                        // build only, 4 weeks, newest first
+  notes: { date: IsoDate; note: string }[];                         // every note, newest first
   goals: GoalWithProgress[];
 };
 ```

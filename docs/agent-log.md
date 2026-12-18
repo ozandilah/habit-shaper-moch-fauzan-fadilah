@@ -284,3 +284,29 @@ the upstream `SKILL.md` unchanged plus its MIT `LICENSE`, and `.claude/skills/RE
 the source and version. Only the skill actually used is copied; the plugin's other skills and its
 OpenAI agent config are left out. `.claude/settings.json` was removed: with both in place the same
 skill would load twice.
+
+## Session 10 — Weekday schedules and day notes
+
+**Goal**: use the app for a real 7-week study plan (practice tests on Saturday and Sunday,
+topic drills Monday to Thursday) and keep each practice test's score.
+
+**Prompt** (developer, after trying it): the app tracks every day, so a weekend-only habit shows
+five "missed" days a week and its streak never grows; and there is nowhere to write a score.
+
+**Decisions**
+- A schedule is a set of ISO weekdays on build habits only, stored as a 7-bit mask
+  (`habits.schedule_mask`, default 127 = every day). With the default, every stat is identical to
+  before, so existing habits and the demo data are unaffected.
+- Rest days are skipped, not counted: a missed scheduled day ends the streak, a rest day does
+  not, and a completion on a rest day is a bonus that counts. The weekly rate adds a completed rest
+  day to both eligible and done, so it never exceeds 100%.
+- Break habits stay daily; a non-daily schedule on one is a `400`.
+- Notes are free text on the existing entry row (`habit_entries.note`), sent as an optional body on
+  `PUT …/entries/:date`. Omitting the body keeps the note, so the dashboard's check button never
+  wipes a score. A structured score field was rejected: notes serve every habit, scores only one.
+- Changing a schedule recomputes history with the new schedule; versioning schedules was not worth
+  it for a personal tracker.
+
+**Verification**: domain unit tests for schedules, streaks and weekly rates (written first),
+integration tests for schedule validation, rest-day streaks and the note lifecycle, then the full
+flow in a browser against a local stack.

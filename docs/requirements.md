@@ -15,7 +15,10 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
 | **Start date** | The first tracked day of a habit, chosen at creation: today or up to 6 days back. No entries before it. |
 | **Today** | The user's local calendar date, sent by the client as `YYYY-MM-DD`. |
 | **Edit window** | Today and the 6 days before it (7 dates in total). Entries can only be added or removed inside it. |
-| **Streak** | For a build habit: consecutive completed days. |
+| **Schedule** | The weekdays a build habit is planned for (default: every day). |
+| **Rest day** | A day outside a build habit's schedule. It is never "missed". |
+| **Note** | Optional free text attached to an entry (one per habit per date), e.g. a practice-test score. |
+| **Streak** | For a build habit: consecutive completed days, skipping rest days. |
 | **Clean streak** | For a break habit: consecutive days without a relapse. |
 | **Goal** | A measurable target attached to exactly one habit. |
 
@@ -34,10 +37,10 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
 ### 2.2 Habits (common)
 
 - **FR-HAB-1** A user can create a habit with `name` (1–100 chars), optional `description` (≤ 500 chars) and `type` (`build` | `break`). Its `startDate` defaults to the client's today and may be set up to 6 days back (the edit window), so a user can start tracking and fill in the last few days; otherwise `422 DATE_OUT_OF_WINDOW`. For a break habit the start date is the first clean day.
-- **FR-HAB-2** A user can edit a habit's `name` and `description`. `type` and `startDate` are immutable.
+- **FR-HAB-2** A user can edit a habit's `name`, `description` and (build habits) schedule. `type` and `startDate` are immutable.
 - **FR-HAB-3** A user can delete a habit after a confirmation dialog. Deletion is permanent and cascades to its entries and goals. There is no archive.
 - **FR-HAB-4** A user can list their habits, grouped by type, each with its summary stats (§2.3 / §2.4).
-- **FR-HAB-5** Tracking is daily only. No weekday schedules or "N times per week" cadences.
+- **FR-HAB-5** Tracking is per calendar day. A build habit may be limited to certain weekdays (§2.5a); there are no "N times per week" cadences.
 
 ### 2.3 Habit building
 
@@ -75,6 +78,19 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
   - Displayed as e.g. `12/30 days` with a progress bar capped at 100%.
 - **FR-GOAL-6** A habit can have zero or many goals. A user can list all goals (with their habit name and progress) and the goals of one habit.
 
+### 2.5a Schedules (added after the coding test)
+
+- **FR-SCH-1** A build habit has a schedule: a non-empty set of ISO weekdays (1 = Monday … 7 = Sunday), chosen at creation and editable later. It defaults to every day, which behaves exactly like the original daily tracking. Break habits are always tracked every day; a schedule other than every day on a break habit is rejected with `400 VALIDATION_ERROR`.
+- **FR-SCH-2** **Streaks skip rest days.** Walking back from today, a completed day adds 1, a missed *scheduled* day ends the streak, and a rest day is skipped. A completion on a rest day still adds 1 (a bonus). Today pending never breaks it (FR-BLD-2). The longest streak follows the same rule.
+- **FR-SCH-3** **Weekly rate**: eligible days are the scheduled days of FR-BLD-4's range, plus any rest day that was completed (counted as both eligible and done, so the rate never exceeds 100%).
+- **FR-SCH-4** The UI shows rest days as such: on the 7-day strips, as "Rest day" for today on the dashboard card, and the dashboard's "today" ring only counts habits scheduled today (or done anyway). Changing a schedule recomputes all stats with the new schedule (history is not versioned).
+
+### 2.5b Entry notes (added after the coding test)
+
+- **FR-NOTE-1** When marking a day (completed or relapsed), the user can attach a note (≤ 500 chars; trimmed; empty → none). Re-marking without a note keeps the existing note; sending `null` or an empty note clears it. Unmarking deletes the note with the entry. The edit window (DR-4) applies.
+- **FR-NOTE-2** The habit detail page lists every note, newest first, and has a small form to write or change the note of a day in the edit window. For a build habit, saving a note also marks that day done; for a break habit only days with a logged relapse can carry a note.
+- **FR-NOTE-3** Notes are plain text; there is no structured score field.
+
 ### 2.6 User interface
 
 - **FR-UI-1** Pages: **Login**, **Register**, **Dashboard**, **Habit detail**, **Goals**. Unauthenticated users are redirected to Login.
@@ -82,7 +98,7 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
   - Build card: name, current streak, a "Done today" toggle.
   - Break card: name, "Day N" clean streak, an "I relapsed today" toggle (with undo).
   - Buttons to create a habit.
-- **FR-UI-3** **Habit detail**: editable name/description, delete button, a row of the last 7 days (the edit window) where each day toggles completed/relapsed, current and longest (clean) streak, relapse count (break), weekly rates for 4 weeks (build), and the habit's goals.
+- **FR-UI-3** **Habit detail**: editable name/description (and schedule for build habits), delete button, a row of the last 7 days (the edit window) where each day toggles completed/relapsed, current and longest (clean) streak, relapse count (break), weekly rates for 4 weeks (build), notes (FR-NOTE-2), and the habit's goals.
 - **FR-UI-4** **Goals**: all goals with habit name, progress bar and achieved badge; create, edit and delete.
 - **FR-UI-5** Clean, modern design that stays lightweight: plain CSS design tokens (no UI framework), one brand colour (teal) with orange for build habits, teal for break habits and rose only for relapses and destructive actions; forms in modal dialogs; usable on mobile widths; respects reduced-motion.
 - **FR-UI-6** **Language**: the whole UI is available in English and Indonesian, switched with an EN / ID control in the top bar (and on the login/register pages). The default follows the browser language; the choice is remembered on the device. Dates use the chosen locale; server error codes and validation messages are shown translated.
@@ -108,7 +124,7 @@ ambiguities in that brief. Decisions were made in a grilling session recorded in
 ## 5. Out of scope
 
 Password reset, email verification, rate limiting, OAuth, refresh tokens, per-user timezone,
-reminders/notifications, habit archiving, custom cadences, goal deadlines, persisted
+reminders/notifications, habit archiving, "N times per week" cadences, goal deadlines, persisted
 "achieved at" history, a multi-month habit history calendar, languages other than English and
 Indonesian, CI pipeline.
 
