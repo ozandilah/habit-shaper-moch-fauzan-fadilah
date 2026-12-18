@@ -53,6 +53,21 @@ Target: everything done in one day.
 - [x] **T16** Final agent-log entry. Remaining for the developer: push to the private repo and invite the reviewer as a collaborator.
   `docs: update agent log`
 
+## Phase 5 — Schedules and notes (after the coding test)
+
+Added for a real use case: a study plan with practice tests only on weekends and drills on
+weekdays, plus a place to write down each test's score. See FR-SCH-* and FR-NOTE-* in
+`requirements.md`.
+
+- [x] **T17** Domain: `isoWeekday`, `schedule.ts`, schedule-aware streaks and weekly rates, test-first.
+  `feat(api): add weekday schedules to streaks and weekly rates`
+- [x] **T18** Migration (`schedule_mask`, `habit_entries.note`), `scheduleDays` on create/update, notes on `PUT …/entries/:date`, `notes` on the detail; integration tests.
+  `feat(api): add habit schedules and entry notes`
+- [x] **T19** Web: weekday picker (create/edit), rest-day states on cards and strips, today's ring counts habits due today, notes section on the habit detail; EN/ID strings.
+  `feat(web): add schedule picker, rest days and day notes`
+- [x] **T20** Docs and agent log.
+  `docs: document schedules and entry notes`
+
 ## Cut list (if time runs short, drop in this order)
 
 1. Integration tests beyond auth + cross-user isolation (keep domain unit tests).
