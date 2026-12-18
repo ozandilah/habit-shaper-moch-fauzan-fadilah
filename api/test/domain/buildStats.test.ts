@@ -98,3 +98,76 @@ describe('weeklyRates (FR-BLD-4)', () => {
     expect(weeklyRates(set(), '2026-01-01', TODAY, 2)).toHaveLength(2);
   });
 });
+
+// Scheduled habits (FR-SCH-2 … FR-SCH-4). 2026-11-19 (TODAY) is a Thursday.
+const WEEKEND = new Set([6, 7]);
+const MON_TO_THU = new Set([1, 2, 3, 4]);
+
+describe('currentStreak with a schedule (FR-SCH-2)', () => {
+  it('skips rest days instead of breaking the streak', () => {
+    // Weekend habit done Sat 14, Sun 15; Mon–Wed are rest days; Thursday (today) is a rest day too.
+    expect(currentStreak(set('2026-11-14', '2026-11-15'), TODAY, WEEKEND)).toBe(2);
+  });
+
+  it('breaks on a missed scheduled day', () => {
+    // Done Sat 7 + Sun 8, missed Sat 14, done Sun 15.
+    expect(currentStreak(set('2026-11-07', '2026-11-08', '2026-11-15'), TODAY, WEEKEND)).toBe(1);
+  });
+
+  it('counts a completion on a rest day as a bonus', () => {
+    expect(currentStreak(set('2026-11-14', '2026-11-15', '2026-11-17'), TODAY, WEEKEND)).toBe(3);
+  });
+
+  it('keeps a pending scheduled today from breaking the streak', () => {
+    // Mon–Thu habit: Mon–Wed done, Thursday (today) not yet.
+    expect(currentStreak(set('2026-11-16', '2026-11-17', '2026-11-18'), TODAY, MON_TO_THU)).toBe(3);
+  });
+
+  it('carries a Mon–Thu streak across the weekend', () => {
+    // Thu 12 done, Fri–Sun rest, Mon 16 … Thu 19 done.
+    const completed = set('2026-11-12', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19');
+    expect(currentStreak(completed, TODAY, MON_TO_THU)).toBe(5);
+  });
+
+  it('is 0 with no completions', () => {
+    expect(currentStreak(set(), TODAY, WEEKEND)).toBe(0);
+  });
+});
+
+describe('longestStreak with a schedule (FR-SCH-2)', () => {
+  it('joins runs separated only by rest days', () => {
+    const completed = set('2026-11-07', '2026-11-08', '2026-11-14', '2026-11-15');
+    expect(longestStreak(completed, TODAY, WEEKEND)).toBe(4);
+  });
+
+  it('restarts after a missed scheduled day', () => {
+    // Missed Sun 8.
+    const completed = set('2026-10-31', '2026-11-01', '2026-11-07', '2026-11-14', '2026-11-15');
+    expect(longestStreak(completed, TODAY, WEEKEND)).toBe(3);
+  });
+});
+
+describe('weeklyRates with a schedule (FR-SCH-3)', () => {
+  it('only counts scheduled days as eligible', () => {
+    // Previous week (Nov 9–15): Sat done, Sun missed.
+    const previous = weeklyRates(set('2026-11-14'), '2026-01-01', TODAY, 4, WEEKEND)[1];
+    expect(previous).toEqual({ weekStart: '2026-11-09', eligibleDays: 2, doneDays: 1, missedDays: 1, rate: 50 });
+  });
+
+  it('adds a completed rest day to both done and eligible', () => {
+    const previous = weeklyRates(set('2026-11-11', '2026-11-14', '2026-11-15'), '2026-01-01', TODAY, 4, WEEKEND)[1];
+    expect(previous).toEqual({ weekStart: '2026-11-09', eligibleDays: 3, doneDays: 3, missedDays: 0, rate: 100 });
+  });
+
+  it('has nothing eligible in a week whose scheduled days are still ahead', () => {
+    const [current] = weeklyRates(set(), '2026-01-01', TODAY, 4, WEEKEND);
+    expect(current).toEqual({ weekStart: '2026-11-16', eligibleDays: 0, doneDays: 0, missedDays: 0, rate: null });
+  });
+
+  it('matches daily tracking when every day is scheduled', () => {
+    const completed = set('2026-11-16', '2026-11-18');
+    expect(weeklyRates(completed, '2026-01-01', TODAY, 4, new Set([1, 2, 3, 4, 5, 6, 7]))).toEqual(
+      weeklyRates(completed, '2026-01-01', TODAY),
+    );
+  });
+});
