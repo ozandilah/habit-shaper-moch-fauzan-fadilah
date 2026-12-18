@@ -4,11 +4,15 @@ import { useI18n } from '../i18n/I18nProvider.tsx';
 import { monthDay, weekdayNarrow } from '../lib/date.ts';
 
 /** State of a day in the 7-day strip (dashboard dots and detail page tiles). */
-export type DayState = 'inactive' | 'done' | 'relapsed' | 'missed' | 'pending' | 'clean';
+export type DayState = 'inactive' | 'done' | 'relapsed' | 'missed' | 'pending' | 'clean' | 'rest';
 
 export function dayState(day: DayEntry, type: HabitType, isToday: boolean): DayState {
   if (!day.editable) return 'inactive';
-  if (type === 'build') return day.marked ? 'done' : isToday ? 'pending' : 'missed';
+  if (type === 'build') {
+    if (day.marked) return 'done';
+    if (!day.scheduled) return 'rest'; // outside the schedule: never missed (FR-SCH-4)
+    return isToday ? 'pending' : 'missed';
+  }
   return day.marked ? 'relapsed' : 'clean';
 }
 

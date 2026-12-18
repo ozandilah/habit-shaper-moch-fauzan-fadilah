@@ -13,6 +13,8 @@ export interface BuildSummary {
   currentStreak: number;
   longestStreak: number;
   doneToday: boolean;
+  /** False on a rest day (today is outside the habit's schedule). */
+  scheduledToday: boolean;
 }
 
 export interface BreakSummary {
@@ -27,6 +29,8 @@ interface HabitBase {
   name: string;
   description: string | null;
   startDate: IsoDate;
+  /** ISO weekdays, 1 = Monday … 7 = Sunday. All seven for break habits. */
+  scheduleDays: number[];
   createdAt: string;
 }
 
@@ -47,10 +51,20 @@ export interface DayEntry {
   /** Completed (build) or relapsed (break). */
   marked: boolean;
   editable: boolean;
+  /** False on a build habit's rest days. */
+  scheduled: boolean;
+  note: string | null;
+}
+
+export interface EntryNote {
+  date: IsoDate;
+  note: string;
 }
 
 export type HabitDetail = HabitSummary & {
   weekly: WeekRate[] | null;
+  /** Every day with a note, newest first. */
+  notes: EntryNote[];
   goals: Goal[];
 };
 
