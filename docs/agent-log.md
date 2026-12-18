@@ -310,3 +310,7 @@ five "missed" days a week and its streak never grows; and there is nowhere to wr
 **Verification**: domain unit tests for schedules, streaks and weekly rates (written first),
 integration tests for schedule validation, rest-day streaks and the note lifecycle, then the full
 flow in a browser against a local stack.
+
+**Correction (after deploy)**: browsers kept the previous bundle because `index.html` was served
+without `Cache-Control`, so they cached it heuristically. The web container now sends
+`Cache-Control: no-cache` for the entry page; hashed assets stay cached for a year.
